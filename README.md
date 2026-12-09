@@ -18,7 +18,7 @@ and every source standard maps to the sections it contributes to.
 | [`RECONCILIATION.md`](RECONCILIATION.md) | De-duplication counts and the 27 resolved conflicts |
 | [`TRACEABILITY.md`](TRACEABILITY.md) | Every section mapped to the source documents and page numbers it cites |
 | [`OKF_SCHEMA.md`](OKF_SCHEMA.md) | Frontmatter schema, page types and style rules |
-| `index.html` | The workbench viewer |
+| `index.html` | Read-only static viewer for the bundle |
 | `okf-manifest.json` | List of markdown files the viewer loads |
 | `gen_manifest.py` | Regenerates `okf-manifest.json` |
 | `netlify.toml` | Netlify settings: no build step, publish the repo root |
@@ -65,33 +65,19 @@ The repo deploys as-is to static hosts:
 - GitHub Pages: deploy from the default branch root. `.nojekyll` is included so
   files are served untouched.
 
-The workbench provides:
+The `index.html` in this repo is a read-only static viewer. It provides:
 
 - A section by standard coverage matrix, with drill-down to the cited units.
 - A reader for every section, standard and index page.
-- A guided ingest flow for adding one more PCI SSC standard from a PDF:
-  decompose, compare against existing sections, then review proposed additions
-  and conflicts. In-progress drafts are kept in browser `localStorage`. The
-  ingest step relies on Claude, so it runs only when the page is hosted as a
-  Claude artifact. On a static host (Netlify, GitHub Pages, a local server) the
-  Ingest tab is hidden and `#ingest` redirects to the matrix.
-- Export of the updated bundle as a zip, laid out like this repo: every markdown
-  file, `okf-manifest.json`, `gen_manifest.py`, `netlify.toml`, `.nojekyll` and
-  a read-only `index.html`. The exported `index.html` has the ingest feature
-  removed, so an unzipped bundle can be committed and deployed to Netlify
-  without changes.
+- The conflict register from `RECONCILIATION.md`.
 
-Runtime dependencies (marked, DOMPurify, pdf.js, JSZip) and fonts load from
-public CDNs, so the page needs network access.
+Ingest (adding a standard from a PDF) and export (downloading the bundle as a
+zip) live only in the workbench hosted as a Claude artifact. They are not part
+of the copy in this repo. To publish changes made in the workbench, export the
+zip there, unzip it at the root of this repo and commit.
 
-### Ingest-only code in `index.html`
-
-Everything that only the ingest flow uses is wrapped in paired markers:
-`<!-- @ingest:start -->` ... `<!-- @ingest:end -->` in markup and
-`/* @ingest:start */` ... `/* @ingest:end */` in CSS and JavaScript. The export
-removes each marked block from its copy of the page. When you add ingest code,
-keep it inside a marked block. A missing, nested or mismatched marker makes the
-export fail with the line number rather than write a half-stripped page.
+Runtime dependencies (marked, DOMPurify) and fonts load from public CDNs, so
+the page needs network access.
 
 ## Editing the bundle
 
