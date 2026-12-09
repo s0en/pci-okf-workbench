@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PCI OKF Workbench</title>
-<meta name="claude:search" content="A workbench for a de-duplicated knowledge bundle of PCI SSC source documents. People read a standard-by-section citation matrix, the canonical sections and the conflict register, upload a new standard PDF for Claude to decompose and reconcile one document at a time, and export the bundle as markdown with a static viewer. It looks like an engineering datasheet: a cobalt header strip over a dense heatmap grid. Also called a traceability matrix or requirements reconciliation tool.">
+<!-- @ingest:start --><meta name="claude:search" content="A workbench for a de-duplicated knowledge bundle of PCI SSC source documents. People read a standard-by-section citation matrix, the canonical sections and the conflict register, upload a new standard PDF for Claude to decompose and reconcile one document at a time, and export the bundle as markdown with a static viewer. It looks like an engineering datasheet: a cobalt header strip over a dense heatmap grid. Also called a traceability matrix or requirements reconciliation tool."><!-- @ingest:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a compliance engineer's reference, dense, exact, calm
    IDEA an engineering datasheet for the PCI corpus: one ruled grid of standards against sections
-   PICTURE the citation heatmap, every standard x every canonical section, new ingests marked in magenta
+   PICTURE the citation heatmap, every standard x every canonical section, changed cells marked in magenta
    COLOUR white ground, black ink, cobalt #1240e0 strip and cells, pale #eef2ff zones, magenta for changes
    TYPE Space Grotesk 600 display + Inter text
    LAYOUT strip with nav; key figures row; matrix left with inspector right on wide screens, stacked below 1100px */
@@ -100,13 +100,16 @@ input[type=search],input[type=text],select,textarea{background:var(--bg);border:
 textarea{width:100%;min-height:76px;resize:vertical;line-height:1.45;font-size:15px}
 .btn{min-height:44px;padding:10px 18px;border-radius:6px;border:1px solid var(--co);background:var(--co);color:#fff;font-weight:600}
 .btn.ghost{background:transparent;color:var(--co)}
+/* @ingest:start */
 .btn.warn{background:transparent;border-color:var(--bad);color:var(--bad)}
+/* @ingest:end */
 .btn:disabled{opacity:.45;cursor:not-allowed}
 table.cf{border-collapse:collapse;width:100%;font-size:14px}
 table.cf th,table.cf td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
 table.cf th{font-size:13px;color:var(--mut);font-weight:600}
 table.cf tr.nw td:first-child{color:var(--new);font-weight:700}
 .grp{font:600 18px "Space Grotesk",sans-serif;margin:26px 0 6px}
+/* @ingest:start */
 .steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 20px;padding:0;list-style:none}
 .steps li{padding:8px 14px;border-radius:999px;background:var(--zone);font-size:14px;color:var(--mut);font-weight:500}
 .steps li.on{background:var(--co);color:#fff}
@@ -115,9 +118,11 @@ table.cf tr.nw td:first-child{color:var(--new);font-weight:700}
 .drop.over{border-color:var(--co);background:var(--zone)}
 .drop label{display:inline-block;margin-top:10px}
 .drop input{position:absolute;opacity:0;width:1px;height:1px}
+/* @ingest:end */
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px 18px;max-width:900px}
 .form label{display:grid;gap:4px;font-size:14px;font-weight:500}
 .form .wide{grid-column:1/-1}
+/* @ingest:start */
 .bar{height:10px;background:var(--zone);border-radius:5px;overflow:hidden;margin:8px 0}
 .bar>i{display:block;height:100%;background:var(--co);width:0;transition:width .3s}
 .chunks{display:flex;flex-wrap:wrap;gap:3px;margin:12px 0}
@@ -125,9 +130,11 @@ table.cf tr.nw td:first-child{color:var(--new);font-weight:700}
 .chunks i.run{background:color-mix(in srgb,var(--co) 45%,var(--zone))}
 .chunks i.done{background:var(--co)}
 .chunks i.err{background:var(--bad)}
+/* @ingest:end */
 .note{font-size:14px;color:var(--mut)}
 .err{color:var(--bad);font-weight:500}
 .okm{color:var(--ok);font-weight:500}
+/* @ingest:start */
 details.sec{border:1px solid var(--line);border-radius:8px;margin:10px 0;background:var(--zone2)}
 details.sec>summary{padding:12px 16px;cursor:pointer;font-weight:600;list-style-position:inside}
 details.sec>summary span{font-weight:400;color:var(--mut);font-size:14px;margin-left:8px}
@@ -145,16 +152,19 @@ details.sec>summary span{font-weight:400;color:var(--mut);font-size:14px;margin-
 .chip.COMPLEMENTARY{background:color-mix(in srgb,var(--co) 15%,var(--zone))}
 .hist li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
 .sticky{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;z-index:2}
+/* @ingest:end */
 .loading{padding:60px 0;color:var(--mut)}
 @media(max-width:600px){table.cf{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);flex:none;width:7em}.lead{grid-template-columns:minmax(0,1fr)}}
+/* @ingest:start */
 @media(prefers-reduced-motion:reduce){.bar>i{transition:none}}
+/* @ingest:end */
 </style>
 </head>
 <body>
 <header class="strip">
   <div class="top"><h1>PCI OKF Workbench</h1><span class="src" id="src">Loading bundle files</span></div>
   <nav id="nav">
-    <a href="#matrix">Matrix</a><a href="#read">Read</a><a href="#conflicts">Conflicts</a><a href="#ingest" id="nav-ingest">Ingest PDF</a><a href="#export">Export</a>
+    <a href="#matrix">Matrix</a><a href="#read">Read</a><a href="#conflicts">Conflicts</a><!-- @ingest:start --><a href="#ingest" id="nav-ingest" hidden>Ingest PDF</a><!-- @ingest:end --><a href="#export">Export</a>
   </nav>
 </header>
 <main>
@@ -162,7 +172,7 @@ details.sec>summary span{font-weight:400;color:var(--mut);font-size:14px;margin-
   <section class="view" id="v-matrix" hidden></section>
   <section class="view" id="v-read" hidden></section>
   <section class="view" id="v-conflicts" hidden></section>
-  <section class="view" id="v-ingest" hidden></section>
+  <!-- @ingest:start --><section class="view" id="v-ingest" hidden></section><!-- @ingest:end -->
   <section class="view" id="v-export" hidden></section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
@@ -214,6 +224,7 @@ function parseUnits(body){
 function sectionFiles(files){
   return Object.keys(files).sort().map(p=>{const m=p.match(SECTION_RE);return m&&m[3]!=='index'?{path:p,nn:m[1],folder:m[1]+' '+m[2],file:m[3]}:null}).filter(Boolean);
 }
+/* @ingest:start */
 function unitRange(lines,heading){
   const h=norm(heading);let s=-1;
   for(let i=0;i<lines.length;i++)if(/^## /.test(lines[i])&&norm(lines[i].slice(3))===h){s=i;break}
@@ -328,6 +339,7 @@ function genTrace(files,legend){
   for(const l of legend){const s=[...docSecs[l.abbr]].sort();L.push('| '+l.title+' | '+(s.length?s.map(x=>x.split(' ')[0]).join(', '):'-')+' | '+docPages[l.abbr].size+' |\n')}
   L.push('\n');return L.join('');
 }
+/* @ingest:end */
 function buildModel(files,legend){
   const are=abbrRe(legend),sections=[],cells={},tot={};
   for(const sf of sectionFiles(files)){const{fm,body}=splitFm(files[sf.path]),u=parseUnits(body);
@@ -350,8 +362,9 @@ const sleep=(ms,sig)=>new Promise((res,rej)=>{const t=setTimeout(res,ms);sig?.ad
 const ascii=s=>String(s??'').replace(/[—–−]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/…/g,'...').replace(/§/g,'s.').replace(/[→⇒]/g,'to').replace(/[•·]/g,'-').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/×/g,'x').replace(/ /g,' ').trim();
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const SELF0='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
-const S={base:{},manifest:null,baseLegend:[],ingests:[],preview:null,files:{},legend:[],model:null,baseModel:null,static:true,db:null,user:null,canEdit:false,sample:undefined,downloads:null,sel:{a:null,n:null},readPath:null,cq:'',run:null,names:{},dbState:'off'};
-const TABS=['matrix','read','conflicts','ingest','export'];
+const S={base:{},manifest:null,baseLegend:[],files:{},legend:[],model:null,baseModel:null,static:true,pending:true,downloads:null,sel:{a:null,n:null},readPath:null,cq:'',newC:new Set(),newStd:new Set(),needles:[]};
+/* @ingest:start */Object.assign(S,{ingests:[],preview:null,db:null,user:null,canEdit:false,sample:undefined,run:null,names:{},dbState:'off'});/* @ingest:end */
+const TABS=['matrix','read','conflicts',/* @ingest:start */'ingest',/* @ingest:end */'export'];
 
 /* ---------- loading ---------- */
 async function loadBase(){
@@ -363,14 +376,18 @@ async function loadBase(){
   S.baseModel=buildModel(S.base,S.baseLegend);
 }
 function compute(){
+  const files={...S.base};let lg=S.baseLegend;S.newC=new Set();S.needles=[];S.newStd=new Set();
+  /* @ingest:start */
   const list=[...S.ingests];if(S.preview)list.push(S.preview);
-  const files={...S.base};let lg=S.baseLegend;
   for(const g of list){const prev=lg.find(x=>x.abbr===(g.kind==='update'?g.replaces:g.abbr));lg=legendFor(lg,[g]);applyIngest(files,g,abbrRe(lg),prev?.title)}
   if(list.length)files['TRACEABILITY.md']=genTrace(files,lg);
+  /* @ingest:end */
   S.files=files;S.legend=lg;S.model=buildModel(files,lg);
+  /* @ingest:start */
   const ids=new Set();for(const g of list)for(const ops of Object.values(g.ops||{}))for(const o of ops)if(o.t==='rec')ids.add(o.row[0]);S.newC=ids;
   S.needles=list.map(g=>g.abbr+' v'+g.version);
   S.newStd=new Set(list.map(g=>g.abbr));
+  /* @ingest:end */
 }
 
 /* ---------- rendering helpers ---------- */
@@ -391,8 +408,9 @@ function highlight(root){
   for(const n of nodes){const f=document.createDocumentFragment();let i=0;n.data.replace(re,(m,_g,off)=>{f.append(n.data.slice(i,off));const k=document.createElement('mark');k.textContent=m;f.append(k);i=off+m.length;return m});f.append(n.data.slice(i));n.replaceWith(f)}
 }
 function srcLine(){
-  const n=S.ingests.length,p=S.preview?' + 1 preview':'';
-  $('#src').textContent=(S.static?'Static viewer: ':'')+Object.keys(S.base).length+' markdown files, manifest '+(S.manifest?.generated||'').slice(0,10)+(S.static?'':', '+n+' accepted ingest'+(n===1?'':'s')+p+(S.dbState==='err'?' (shared data unavailable)':''));
+  let t=(S.static?'Static viewer: ':'')+Object.keys(S.base).length+' markdown files, manifest '+(S.manifest?.generated||'').slice(0,10);
+  /* @ingest:start */if(!S.static){const n=S.ingests.length,p=S.preview?' + 1 preview':'';t+=', '+n+' accepted ingest'+(n===1?'':'s')+p+(S.dbState==='err'?' (shared data unavailable)':'')}/* @ingest:end */
+  $('#src').textContent=t;
 }
 
 /* ---------- matrix ---------- */
@@ -414,14 +432,14 @@ function renderMatrix(){
       h+='<td><button class="c'+(p>55?' hi':'')+(val>b?' d':'')+(S.sel.a===r.abbr&&S.sel.n===s.nn?' sel':'')+'" style="--v:'+p+'" data-a="'+esc(r.abbr)+'" data-n="'+s.nn+'" aria-label="'+esc(r.abbr+' in section '+s.nn+': '+val+' clauses')+'">'+(val||'')+'</button></td>'}
     h+='<td class="tot">'+r.total+'</td></tr>'}
   h+='</tbody><tfoot><tr><th scope="row" class="note">Standards cited</th>'+M.sections.map(s=>'<td class="tot" style="text-align:center;padding:0">'+Object.keys(s.cells).length+'</td>').join('')+'<td></td></tr></tfoot></table></div>';
-  h+='<div class="legend"><span>Located citation clauses per cell<span class="ramp"></span>0 to '+max+'</span><span><span class="sw"></span>changed by an ingest</span></div><p class="note" style="max-width:78ch">A citation counts when a standard\'s abbreviation is followed by a locator: version, requirement, table, annex, page or requirement id. Every standard in a list counts. A bare mention such as (POI, HSM) is not counted; selecting a cell shows any. Same rule as TRACEABILITY.md.</p>';
+  h+='<div class="legend"><span>Located citation clauses per cell<span class="ramp"></span>0 to '+max+'</span>'+/* @ingest:start */(S.static?'':'<span><span class="sw"></span>changed by an ingest</span>')+/* @ingest:end */'</div><p class="note" style="max-width:78ch">A citation counts when a standard\'s abbreviation is followed by a locator: version, requirement, table, annex, page or requirement id. Every standard in a list counts. A bare mention such as (POI, HSM) is not counted; selecting a cell shows any. Same rule as TRACEABILITY.md.</p>';
   h+='<div class="key">'+M.sections.map(s=>'<button data-go="'+esc(s.path)+'"><b>'+s.nn+'</b>'+esc(s.title)+'</button>').join('')+'</div></div><aside class="panel" id="insp"></aside></div>';
   v.innerHTML=h;renderInspector();
 }
 function renderInspector(){
   const box=$('#insp');if(!box)return;const M=S.model,{a,n}=S.sel;
-  if(!a&&!n){const recent=S.ingests.slice(-3).reverse();
-    box.innerHTML='<h3>How to read the grid</h3><p class="sub">Each cell counts the parentheticals in a section that cite a standard with a locator. Darker means more located citations; it says nothing about how strict or important the rules are.</p><ul class="ulist"><li><h4>Select a cell</h4><p>Lists the requirement units in that section that cite the standard, with the citations marked.</p></li><li><h4>Select a row or column</h4><p>Summarises one standard across sections, or one section across standards.</p></li><li><h4>Recent ingests</h4><p>'+(recent.length?recent.map(g=>esc(g.title)+' ('+esc(new Date(g.acceptedAt).toLocaleDateString())+')').join('<br>'):'None yet. A new PDF can be added from the Ingest PDF tab.')+'</p></li></ul>';return}
+  if(!a&&!n){/* @ingest:start */const recent=S.ingests.slice(-3).reverse();/* @ingest:end */
+    box.innerHTML='<h3>How to read the grid</h3><p class="sub">Each cell counts the parentheticals in a section that cite a standard with a locator. Darker means more located citations; it says nothing about how strict or important the rules are.</p><ul class="ulist"><li><h4>Select a cell</h4><p>Lists the requirement units in that section that cite the standard, with the citations marked.</p></li><li><h4>Select a row or column</h4><p>Summarises one standard across sections, or one section across standards.</p></li>'+/* @ingest:start */(S.static?'':'<li><h4>Recent ingests</h4><p>'+(recent.length?recent.map(g=>esc(g.title)+' ('+esc(new Date(g.acceptedAt).toLocaleDateString())+')').join('<br>'):'None yet. A new PDF can be added from the Ingest PDF tab.')+'</p></li>')+/* @ingest:end */'</ul>';return}
   if(a&&n){const s=M.sections.find(x=>x.nn===n),st=M.standards.find(x=>x.abbr===a),us=s.units.filter(u=>u.docs.has(a));
     box.innerHTML='<h3>'+esc(a)+' in '+esc(n+' '+s.title)+'</h3><p class="sub">'+esc(st?.title||a)+'. '+(s.cells[a]||0)+' located citation clause'+((s.cells[a]||0)===1?'':'s')+'; '+us.length+' of '+s.units.length+' requirement units cite it.</p><ul class="ulist" id="iu"></ul><p><button class="linkish" data-go="'+esc(s.path)+'">Open the section</button></p>';
     const ul=$('#iu');for(const u of us){const li=document.createElement('li'),h4=document.createElement('h4');h4.textContent=u.heading;li.append(h4);
@@ -459,12 +477,13 @@ function renderConflicts(){
   const q=norm(S.cq),list=S.model.conflicts.filter(c=>!q||norm(Object.values(c).join(' ')).includes(q));
   const all=S.model.conflicts,dup=all.filter(c=>/^same as C\d+/i.test(c.res||'')),pend=all.filter(c=>/^pending/i.test(c.res||''));
   $('#ch').textContent=all.length+' conflict entries, '+(all.length-dup.length)+' distinct disagreements';
-  $('#csub').textContent='Disagreements between standards flagged during reconciliation, each with both values and its resolution as recorded in RECONCILIATION.md. '+(dup.length?dup.map(c=>c.id+' restates '+c.res.match(/C\d+/i)[0]).join(', ')+'. ':'')+(pend.length?pend.length+' await an owner decision; the rest carry an accepted resolution. ':'Every entry carries an accepted resolution. ')+'Some resolutions keep both values by scope rather than picking one. Rows added by an ingest are marked.';
+  $('#csub').textContent='Disagreements between standards flagged during reconciliation, each with both values and its resolution as recorded in RECONCILIATION.md. '+(dup.length?dup.map(c=>c.id+' restates '+c.res.match(/C\d+/i)[0]).join(', ')+'. ':'')+(pend.length?pend.length+' await an owner decision; the rest carry an accepted resolution. ':'Every entry carries an accepted resolution. ')+'Some resolutions keep both values by scope rather than picking one.'+/* @ingest:start */(S.static?'':' Rows added by an ingest are marked.')+/* @ingest:end */'';
   const groups={};for(const c of list)(groups[c.section]=groups[c.section]||[]).push(c);
   let h='';for(const[g,cs]of Object.entries(groups)){h+='<div class="grp">'+esc(g)+'</div><div class="scroll"><table class="cf stack"><thead><tr><th>#</th><th>Conflict</th><th>Value A</th><th>Value B</th><th>Resolution</th><th>Rationale</th></tr></thead><tbody>'+cs.map(c=>'<tr class="'+(S.newC.has(c.id)?'nw':'')+'"><td data-l="#">'+esc(c.id)+'</td><td data-l="Conflict">'+esc(c.topic)+'</td><td data-l="Value A">'+esc(c.a)+'</td><td data-l="Value B">'+esc(c.b)+'</td><td data-l="Resolution">'+esc(c.res)+'</td><td data-l="Rationale">'+esc(c.why)+'</td></tr>').join('')+'</tbody></table></div>'}
   $('#cl').innerHTML=h||'<p class="note">No conflict matches that filter.</p>';
 }
 
+/* @ingest:start */
 /* ---------- ingest: pipeline ---------- */
 const CLASSES=['DUPLICATE','COMPLEMENTARY','VARIANCE','CONFLICT','NEW','OUT_OF_SCOPE'];
 const STAGES=[['extract','Extract text'],['identify','Identify'],['decompose','Decompose'],['compare','Compare'],['review','Review']];
@@ -686,35 +705,65 @@ function bindIngest(){
     if(k==='cls'&&e.type==='change'){if(f.cls!=='NEW'&&!f.unit)f.unit='';const y=scrollY;renderIngest();scrollTo(0,y)}
     clearTimeout(S.dt);S.dt=setTimeout(saveDraft,600)};
 }
+/* @ingest:end */
 
 /* ---------- export ---------- */
 function renderExport(){
   const changed=Object.keys(S.files).filter(p=>S.files[p]!==S.base[p]);
-  $('#v-export').innerHTML='<div class="lead"><div><h2>Take the bundle to GitHub</h2><p>The zip mirrors the bundle repository: every markdown page at its real path with accepted ingests applied, plus <code>index.html</code> (this viewer), <code>okf-manifest.json</code>, <code>gen_manifest.py</code> and <code>.nojekyll</code>. Unzip it at the root of the bundle repo and commit. Served from GitHub Pages, the viewer reads the markdown files live, so later edits in git show up without re-exporting.</p></div></div>'+
-  '<div class="form" style="max-width:none;grid-template-columns:repeat(auto-fit,minmax(18em,1fr))"><div class="panel"><h3>Full bundle and viewer</h3><p class="sub">'+Object.keys(S.files).length+' markdown files, '+changed.length+' changed by ingests.</p><button class="btn" id="ex-all">Download bundle (.zip)</button></div>'+
-  '<div class="panel"><h3>Changed files only</h3><p class="sub">For a pull request on the bundle repo: only the pages ingests touched, with the regenerated TRACEABILITY.md.</p><button class="btn ghost" id="ex-chg"'+(changed.length?'':' disabled')+'>Download changes (.zip)</button></div></div>'+
-  '<h3 class="grp">Files changed by accepted ingests</h3>'+(changed.length?'<ul class="ulist">'+changed.sort().map(p=>'<li><button class="linkish" data-go="'+esc(p)+'">'+esc(p)+'</button></li>').join('')+'</ul>':'<p class="note">None. The bundle matches git.</p>')+
-  '<h3 class="grp">After you commit</h3><ul class="ulist"><li><p>Adding, renaming or deleting markdown files: run <code>python3 gen_manifest.py</code> at the repo root so the viewer lists them. Editing an existing file needs nothing.</p></li><li><p><code>okf-work/gen_traceability.py</code> lists the 20 original standards by hand. Add any newly ingested standard to its STANDARDS table before running it, or it drops that standard from TRACEABILITY.md.</p></li><li><p>GitHub Pages: Settings, Pages, deploy from the default branch root. The <code>.nojekyll</code> file stops Jekyll turning the markdown into HTML, which the viewer needs as raw text.</p></li><li><p>Opened straight from disk (file://) the browser blocks the reads; serve the folder instead, for example <code>python3 -m http.server</code>.</p></li></ul><p id="exmsg" class="note"></p>';
-  $('#ex-all').addEventListener('click',()=>exportZip(false));$('#ex-chg')?.addEventListener('click',()=>exportZip(true));
+  $('#v-export').innerHTML='<div class="lead"><div><h2>Take the bundle to GitHub</h2><p>The zip mirrors the bundle repository: every markdown page at its real path'+/* @ingest:start */(S.static?'':' with accepted ingests applied')+/* @ingest:end */', plus <code>index.html</code> (this viewer'+/* @ingest:start */(S.static?'':', as a read-only copy without the ingest tab')+/* @ingest:end */'), <code>okf-manifest.json</code>, <code>gen_manifest.py</code>, <code>netlify.toml</code> and <code>.nojekyll</code>. Unzip it at the root of the bundle repo and commit. Served from Netlify or GitHub Pages, the viewer reads the markdown files live, so later edits in git show up without re-exporting.</p></div></div>'+
+  '<div class="form" style="max-width:none;grid-template-columns:repeat(auto-fit,minmax(18em,1fr))"><div class="panel"><h3>Full bundle and viewer</h3><p class="sub">'+Object.keys(S.files).length+' markdown files'+/* @ingest:start */(S.static?'':', '+changed.length+' changed by ingests')+/* @ingest:end */'.</p><button class="btn" id="ex-all">Download bundle (.zip)</button></div>'+
+  /* @ingest:start */(S.static?'':'<div class="panel"><h3>Changed files only</h3><p class="sub">For a pull request on the bundle repo: only the pages ingests touched, with the regenerated TRACEABILITY.md.</p><button class="btn ghost" id="ex-chg"'+(changed.length?'':' disabled')+'>Download changes (.zip)</button></div>')+/* @ingest:end */'</div>'+
+  /* @ingest:start */(S.static?'':'<h3 class="grp">Files changed by accepted ingests</h3>'+(changed.length?'<ul class="ulist">'+changed.sort().map(p=>'<li><button class="linkish" data-go="'+esc(p)+'">'+esc(p)+'</button></li>').join('')+'</ul>':'<p class="note">None. The bundle matches git.</p>'))+/* @ingest:end */
+  '<h3 class="grp">After you commit</h3><ul class="ulist"><li><p>Adding, renaming or deleting markdown files: run <code>python3 gen_manifest.py</code> at the repo root so the viewer lists them. Editing an existing file needs nothing.</p></li>'+/* @ingest:start */(S.static?'':'<li><p><code>okf-work/gen_traceability.py</code> lists the 20 original standards by hand. Add any newly ingested standard to its STANDARDS table before running it, or it drops that standard from TRACEABILITY.md.</p></li>')+/* @ingest:end */'<li><p>Netlify: add a new site from the repo, leave the build command blank and set the publish directory to <code>.</code> (the repo root). The included <code>netlify.toml</code> already sets this, and stops browsers caching <code>okf-manifest.json</code>.</p></li><li><p>GitHub Pages: Settings, Pages, deploy from the default branch root. The <code>.nojekyll</code> file stops Jekyll turning the markdown into HTML, which the viewer needs as raw text.</p></li><li><p>Opened straight from disk (file://) the browser blocks the reads; serve the folder instead, for example <code>python3 -m http.server</code>.</p></li></ul><p id="exmsg" class="note"></p>';
+  $('#ex-all').addEventListener('click',()=>exportZip(false));/* @ingest:start */$('#ex-chg')?.addEventListener('click',()=>exportZip(true));/* @ingest:end */
 }
+/* @ingest:start */
+/* Returns a copy of this page with every ingest-only region removed, for the exported static viewer. Regions are
+   marked in pairs: HTML comments in markup, block comments in CSS and JS. Any unpaired, nested or mismatched
+   marker throws, so a half-stripped page is never written. A page with no markers and no ingest view is already
+   stripped and comes back unchanged. The marker strings are built in pieces so this function does not match itself. */
+function stripIngest(html){
+  const k='@'+'ingest:',re=new RegExp('<!-- '+k+'(start|end) -->|/\\* '+k+'(start|end) \\*/','g'),lineAt=i=>html.slice(0,i).split('\n').length;
+  let open=null,from=0,out='',pairs=0,m;
+  while((m=re.exec(html))){const kind=m[1]?'HTML':'JS',edge=m[1]||m[2],line=lineAt(m.index);
+    if(edge==='start'){if(open)throw new Error('ingest marker at line '+line+' opens a block inside the one opened at line '+open.line+'; a closing marker is missing');
+      const ls=html.lastIndexOf('\n',m.index-1)+1,whole=ls>=from&&/^[ \t]*$/.test(html.slice(ls,m.index));
+      open={kind,line,whole};out+=html.slice(from,whole?ls:m.index)}
+    else{if(!open)throw new Error('ingest end marker at line '+line+' has no matching start marker');
+      if(open.kind!==kind)throw new Error(kind+' ingest end marker at line '+line+' closes the '+open.kind+' block opened at line '+open.line);
+      from=m.index+m[0].length;if(open.whole&&html[from]==='\n')from++;open=null;pairs++}}
+  if(open)throw new Error('ingest start marker at line '+open.line+' is never closed');
+  out+=html.slice(from);
+  const left=['id="v-'+'ingest"','nav-'+'ingest','render'+'Ingest',k].filter(x=>out.includes(x));
+  if(left.length)throw new Error((pairs?'after removing '+pairs+' marked blocks':'no ingest markers found')+', the page still contains '+left.join(', '));
+  return out;
+}
+/* @ingest:end */
 async function exportZip(onlyChanged,run){
   const msg=t=>{const e=$('#exmsg');if(e)e.textContent=t};
-  try{let files=S.files,ing=null;const had=!!S.preview;
+  try{let files=S.files;
+    /* @ingest:start */
+    let ing=null;const had=!!S.preview;
     if(run){S.preview=null;compute();S.filesNoPreview=S.files;ing=buildIngest(run,false);S.preview=ing;compute();files=S.files}
+    /* @ingest:end */
     const z=new JSZip(),paths=Object.keys(files).filter(p=>!onlyChanged||files[p]!==S.base[p]);
     for(const p of paths)z.file(p,files[p]);
     if(!onlyChanged){
       let self=SELF0;try{const r=await fetch('index.html',{cache:'no-store'});if(r.ok)self=await r.text()}catch(e){}
+      /* @ingest:start */self=stripIngest(self);/* @ingest:end */
       z.file('index.html',self);z.file('.nojekyll','');
       z.file('okf-manifest.json',JSON.stringify({generated:new Date().toISOString().replace(/\.\d+Z$/,'Z'),files:Object.keys(files).sort().map(p=>({path:p}))},null,1)+'\n');
-      try{const r=await fetch('gen_manifest.py',{cache:'no-store'});if(r.ok)z.file('gen_manifest.py',await r.text())}catch(e){}}
+      try{const r=await fetch('gen_manifest.py',{cache:'no-store'});if(r.ok)z.file('gen_manifest.py',await r.text())}catch(e){}
+      try{const r=await fetch('netlify.toml',{cache:'no-store'}),t=r.ok?await r.text():'';if(/^\s*\[build\]/m.test(t))z.file('netlify.toml',t)}catch(e){}}
+    /* @ingest:start */
     if(run){const all=Object.values(run.findings||{}).flat().filter(f=>f.on);z.file('PROPOSAL.md','# Ingest proposal: '+run.meta.title+'\n\nSource PDF: `'+run.meta.pdf+'` ('+run.meta.pages+' pages). Citation form: `'+run.meta.abbr+' v'+run.meta.version+'`.\n\nPrepared '+today()+' with the PCI OKF Workbench. Not yet accepted into the shared bundle.\n\n| Section | Class | Req | Page | Statement |\n|---|---|---|---|---|\n'+all.map(f=>'| '+[String(f.st.section),f.cls,f.st.req,f.st.page,f.st.text].map(cell).join(' | ')+' |').join('\n')+'\n');
       if(!had){S.preview=null;compute()}}
-    const blob=await z.generateAsync({type:'blob',compression:'DEFLATE'}),name=(run?'okf-proposal-'+run.meta.abbr.toLowerCase():onlyChanged?'okf-changes':'okf-bundle')+'-'+today()+'.zip';
+    /* @ingest:end */
+    const blob=await z.generateAsync({type:'blob',compression:'DEFLATE'}),name=(/* @ingest:start */run?'okf-proposal-'+run.meta.abbr.toLowerCase():/* @ingest:end */onlyChanged?'okf-changes':'okf-bundle')+'-'+today()+'.zip';
     if(S.downloads){await S.downloads.save({filename:name,data:blob});msg('Saved '+name+'.')}
     else if(S.static){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
     else alert2('Downloads are not available in this view. Open the artifact on claude.ai in a browser to save the zip.');
-  }catch(e){if(e?.code==='declined')msg('Download cancelled.');else alert2('Export failed: '+(e.code||e.message))}
+  }catch(e){if(e?.code==='declined')msg('Download cancelled.');else{const t='Export failed: '+(e.code||e.message);msg(t);alert2(t)}}
 }
 
 /* ---------- dialogs ---------- */
@@ -725,12 +774,14 @@ const alert2=t=>dlg(t,false),confirm2=t=>dlg(t,true);
 
 /* ---------- routing ---------- */
 function route(){
-  const t=(location.hash||'#matrix').slice(1),tab=TABS.includes(t)?t:'matrix';
+  let tab=(location.hash||'#matrix').slice(1);
+  /* @ingest:start */if(tab==='ingest'&&S.static){if(S.pending)tab='matrix';else{location.replace('#matrix');return}}/* @ingest:end */
+  if(!TABS.includes(tab)){location.replace('#matrix');return}
   for(const a of document.querySelectorAll('#nav a'))a.setAttribute('aria-current',a.getAttribute('href')==='#'+tab?'page':'false');
   for(const x of TABS)$('#v-'+x).hidden=x!==tab;
-  ({matrix:renderMatrix,read:renderRead,conflicts:renderConflicts,ingest:renderIngest,export:renderExport})[tab]();
+  ({matrix:renderMatrix,read:renderRead,conflicts:renderConflicts,/* @ingest:start */ingest:renderIngest,/* @ingest:end */export:renderExport})[tab]();
 }
-function rerender(){if(!S.model)return;srcLine();const t=(location.hash||'#matrix').slice(1);if(t==='ingest'&&S.run&&S.run.stage!=='review')return;route()}
+function rerender(){if(!S.model)return;srcLine();/* @ingest:start */const t=(location.hash||'#matrix').slice(1);if(t==='ingest'&&S.run&&S.run.stage!=='review')return;/* @ingest:end */route()}
 document.addEventListener('click',e=>{
   const go=e.target.closest('[data-go],a[data-path]');if(go){e.preventDefault();const p=go.dataset.go||go.dataset.path;if(S.files[p]){S.readPath=p;if(location.hash!=='#read')location.hash='#read';else renderRead();scrollTo(0,0)}return}
   const b=e.target.closest('#v-matrix [data-a],#v-matrix [data-n]');if(b){const a=b.dataset.a||null,n=b.dataset.n||null;S.sel=(S.sel.a===a&&S.sel.n===n)?{a:null,n:null}:{a,n};renderMatrix();
@@ -742,10 +793,12 @@ addEventListener('hashchange',route);
 /* ---------- capabilities ---------- */
 async function connect(){
   let c=window.claude;for(let i=0;i<10&&!c;i++){await sleep(300);c=window.claude}
-  if(!c||typeof c.use!=='function'){S.static=true;$('#nav-ingest').hidden=true;rerender();return}
-  S.static=false;$('#nav-ingest').hidden=false;S.dbState='wait';rerender();
+  if(!c||typeof c.use!=='function'){S.static=true;S.pending=false;rerender();return}
+  S.static=false;S.pending=false;c.use('downloads').then(x=>{S.downloads=x});
+  /* @ingest:start */$('#nav-ingest').hidden=false;S.dbState='wait';/* @ingest:end */
+  rerender();
+  /* @ingest:start */
   c.use('sample').then(x=>{S.sample=x;rerender()});
-  c.use('downloads').then(x=>{S.downloads=x});
   c.use('user').then(async u=>{S.user=u;S.canEdit=!!(u&&await u.canEdit().catch(()=>false));rerender()});
   const db=await c.use('db');S.db=db;S.opsCache={};
   if(!db){S.dbState='err';rerender();return}
@@ -758,6 +811,7 @@ async function connect(){
     if(S.preview){S.preview=null;compute();S.filesNoPreview=S.files;S.preview=buildIngest(S.run,false)}
     compute();rerender();
   },err=>{clearTimeout(timer);S.dbState='err';rerender()});
+  /* @ingest:end */
 }
 
 /* ---------- boot ---------- */
