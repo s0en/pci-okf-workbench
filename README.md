@@ -21,6 +21,7 @@ and every source standard maps to the sections it contributes to.
 | `index.html` | The workbench viewer |
 | `okf-manifest.json` | List of markdown files the viewer loads |
 | `gen_manifest.py` | Regenerates `okf-manifest.json` |
+| `netlify.toml` | Netlify settings: no build step, publish the repo root |
 
 ### Canonical sections
 
@@ -55,8 +56,14 @@ python3 -m http.server 8000
 # open http://localhost:8000/
 ```
 
-The repo also works as-is on GitHub Pages (`.nojekyll` is included so files are
-served untouched).
+The repo deploys as-is to static hosts:
+
+- Netlify: add a new site from the repo, leave the build command blank and set
+  the publish directory to `.` (the repo root). `netlify.toml` already sets
+  this, and marks `okf-manifest.json` as `no-cache` so new or renamed pages show
+  up straight after a deploy.
+- GitHub Pages: deploy from the default branch root. `.nojekyll` is included so
+  files are served untouched.
 
 The workbench provides:
 
@@ -65,12 +72,26 @@ The workbench provides:
 - A guided ingest flow for adding one more PCI SSC standard from a PDF:
   decompose, compare against existing sections, then review proposed additions
   and conflicts. In-progress drafts are kept in browser `localStorage`. The
-  ingest step relies on Claude, so it runs when the page is hosted as a Claude
-  artifact.
-- Export of the updated bundle as a zip.
+  ingest step relies on Claude, so it runs only when the page is hosted as a
+  Claude artifact. On a static host (Netlify, GitHub Pages, a local server) the
+  Ingest tab is hidden and `#ingest` redirects to the matrix.
+- Export of the updated bundle as a zip, laid out like this repo: every markdown
+  file, `okf-manifest.json`, `gen_manifest.py`, `netlify.toml`, `.nojekyll` and
+  a read-only `index.html`. The exported `index.html` has the ingest feature
+  removed, so an unzipped bundle can be committed and deployed to Netlify
+  without changes.
 
 Runtime dependencies (marked, DOMPurify, pdf.js, JSZip) and fonts load from
 public CDNs, so the page needs network access.
+
+### Ingest-only code in `index.html`
+
+Everything that only the ingest flow uses is wrapped in paired markers:
+`<!-- @ingest:start -->` ... `<!-- @ingest:end -->` in markup and
+`/* @ingest:start */` ... `/* @ingest:end */` in CSS and JavaScript. The export
+removes each marked block from its copy of the page. When you add ingest code,
+keep it inside a marked block. A missing, nested or mismatched marker makes the
+export fail with the line number rather than write a half-stripped page.
 
 ## Editing the bundle
 
