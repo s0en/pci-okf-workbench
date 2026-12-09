@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCI OKF Workbench</title>
+<meta name="claude:search" content="A workbench for a de-duplicated knowledge bundle of PCI SSC source documents. People read a standard-by-section citation matrix, the canonical sections and the conflict register, upload a new standard PDF for Claude to decompose and reconcile one document at a time, and export the bundle as markdown with a static viewer. It looks like an engineering datasheet: a cobalt header strip over a dense heatmap grid. Also called a traceability matrix or requirements reconciliation tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a compliance engineer's reference, dense, exact, calm
+   IDEA an engineering datasheet for the PCI corpus: one ruled grid of standards against sections
+   PICTURE the citation heatmap, every standard x every canonical section, new ingests marked in magenta
+   COLOUR white ground, black ink, cobalt #1240e0 strip and cells, pale #eef2ff zones, magenta for changes
+   TYPE Space Grotesk 600 display + Inter text
+   LAYOUT strip with nav; key figures row; matrix left with inspector right on wide screens, stacked below 1100px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e7eaf6);--mut:light-dark(#4b5270,#9aa3c2);--zone:light-dark(#eef2ff,#121933);--zone2:light-dark(#f7f9ff,#0e1428);--line:light-dark(#d3dbf5,#27315c);--co:light-dark(#1240e0,#5a7dff);--strip:light-dark(#1240e0,#0f2a9e);--new:light-dark(#c2185b,#ff5c9a);--bad:light-dark(#b3261e,#ff6b5e);--ok:light-dark(#0b7a43,#4fd18b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+.strip{background:var(--strip);color:#fff;padding:14px max(4vw,16px) 0}
+.strip .top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+.strip h1{font-size:clamp(22px,3vw,28px);font-weight:600}
+.strip .src{font-size:14px;opacity:.9}
+nav{display:flex;gap:2px;margin-top:12px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:10px 16px;font-weight:500;font-size:15px;border-radius:6px 6px 0 0;opacity:.85}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+nav a:hover{opacity:1}
+main{padding:clamp(20px,3vw,36px) max(4vw,16px) 60px;max-width:1400px;margin:0 auto}
+.view[hidden]{display:none}
+.lead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end;margin-bottom:22px}
+.lead h2{font-size:clamp(28px,3.6vw,44px);font-weight:600;text-wrap:balance;max-width:24ch}
+.lead p{margin:8px 0 0;color:var(--mut);max-width:70ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:22px}
+.fig1{background:var(--bg);padding:12px 14px}
+.fig1 b{display:block;font:600 clamp(24px,3vw,32px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.fig1 span{font-size:13px;color:var(--mut)}
+.fig1 i{font-style:normal;color:var(--new);font-weight:600;font-size:14px;margin-left:6px}
+.mx-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:1100px){.mx-wrap{grid-template-columns:minmax(0,1fr) 380px}}
+.scroll{overflow-x:auto}
+table.mx{border-collapse:separate;border-spacing:2px;font-size:13px;font-variant-numeric:tabular-nums}
+table.mx th{font-weight:600;text-align:left;white-space:nowrap}
+table.mx thead th{text-align:center;padding:4px 0}
+table.mx thead th button,table.mx tbody th button{background:none;border:0;padding:4px 6px;border-radius:4px;font-weight:600}
+table.mx thead th button{width:34px;font-family:"Space Grotesk",sans-serif}
+table.mx tbody th button{text-align:left;min-width:92px}
+table.mx thead th button:hover,table.mx tbody th button:hover{background:var(--zone)}
+.c{width:34px;height:30px;border:0;border-radius:3px;padding:0;font-size:12px;font-weight:600;background:color-mix(in srgb,var(--co) calc(var(--v)*1%),var(--zone));color:var(--ink)}
+.c.hi{color:#fff}
+.c:empty{background:var(--zone2)}
+.c.d{box-shadow:inset 0 0 0 2px var(--new)}
+.c.sel,th button.sel{outline:2px solid var(--ink);outline-offset:1px}
+td.tot{padding-left:8px;color:var(--mut);text-align:right}
+tr.newrow th button{color:var(--new)}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:2px 18px;margin-top:16px;font-size:14px}
+.key button{background:none;border:0;text-align:left;padding:3px 0;color:var(--mut)}
+.key button b{color:var(--ink);font-family:"Space Grotesk",sans-serif;margin-right:6px}
+.key button:hover{color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13px;color:var(--mut);margin-top:10px}
+.ramp{display:inline-block;width:120px;height:10px;border-radius:2px;background:linear-gradient(90deg,var(--zone),var(--co));vertical-align:middle;margin:0 6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;box-shadow:inset 0 0 0 2px var(--new);vertical-align:-2px;margin-right:6px}
+.panel{background:var(--zone2);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.panel h3{font-size:20px;margin-bottom:4px}
+.panel .sub{color:var(--mut);font-size:14px;margin:0 0 12px}
+.ulist{list-style:none;margin:0;padding:0}
+.ulist li{border-top:1px solid var(--line);padding:10px 0}
+.ulist li:first-child{border-top:0}
+.ulist h4{margin:0 0 4px;font-size:15px}
+.ulist p{margin:0;font-size:14px;color:var(--mut)}
+.linkish{background:none;border:0;padding:0;color:var(--co);text-decoration:underline;text-underline-offset:2px;font-weight:500}
+mark{background:color-mix(in srgb,var(--new) 22%,transparent);color:inherit;border-radius:2px;padding:0 2px}
+.read{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:900px){.read{grid-template-columns:280px minmax(0,1fr)}.rnav{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+.rnav h3{font-size:13px;color:var(--mut);font-family:Inter,sans-serif;font-weight:600;margin:14px 0 4px;letter-spacing:0}
+.rnav button{display:block;width:100%;text-align:left;background:none;border:0;padding:6px 8px;border-radius:5px;font-size:14px}
+.rnav button:hover{background:var(--zone)}
+.rnav button[aria-current=true]{background:var(--zone);font-weight:600}
+.rnav button.nw::after{content:" new";color:var(--new);font-size:12px;font-weight:600}
+.md{max-width:78ch}
+.md h1{font-size:clamp(28px,3.4vw,40px);margin:0 0 14px}
+.md h2{font-size:22px;margin:30px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.md h3{font-size:17px;margin:20px 0 6px}
+.md p,.md li{font-size:16px}
+.md a{color:var(--co)}
+.md table{border-collapse:collapse;font-size:14px;display:block;overflow-x:auto}
+.md th,.md td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;text-align:left}
+.md th{background:var(--zone)}
+.md code{font-size:.9em;background:var(--zone);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+.fmline{font-size:13px;color:var(--mut);margin-bottom:16px;display:flex;flex-wrap:wrap;gap:4px 16px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+input[type=search],input[type=text],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;font-size:16px;min-height:44px}
+textarea{width:100%;min-height:76px;resize:vertical;line-height:1.45;font-size:15px}
+.btn{min-height:44px;padding:10px 18px;border-radius:6px;border:1px solid var(--co);background:var(--co);color:#fff;font-weight:600}
+.btn.ghost{background:transparent;color:var(--co)}
+.btn.warn{background:transparent;border-color:var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+table.cf{border-collapse:collapse;width:100%;font-size:14px}
+table.cf th,table.cf td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+table.cf th{font-size:13px;color:var(--mut);font-weight:600}
+table.cf tr.nw td:first-child{color:var(--new);font-weight:700}
+.grp{font:600 18px "Space Grotesk",sans-serif;margin:26px 0 6px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 20px;padding:0;list-style:none}
+.steps li{padding:8px 14px;border-radius:999px;background:var(--zone);font-size:14px;color:var(--mut);font-weight:500}
+.steps li.on{background:var(--co);color:#fff}
+.steps li.done{color:var(--ink)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:36px 20px;text-align:center;background:var(--zone2)}
+.drop.over{border-color:var(--co);background:var(--zone)}
+.drop label{display:inline-block;margin-top:10px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px 18px;max-width:900px}
+.form label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.form .wide{grid-column:1/-1}
+.bar{height:10px;background:var(--zone);border-radius:5px;overflow:hidden;margin:8px 0}
+.bar>i{display:block;height:100%;background:var(--co);width:0;transition:width .3s}
+.chunks{display:flex;flex-wrap:wrap;gap:3px;margin:12px 0}
+.chunks i{width:18px;height:18px;border-radius:3px;background:var(--zone)}
+.chunks i.run{background:color-mix(in srgb,var(--co) 45%,var(--zone))}
+.chunks i.done{background:var(--co)}
+.chunks i.err{background:var(--bad)}
+.note{font-size:14px;color:var(--mut)}
+.err{color:var(--bad);font-weight:500}
+.okm{color:var(--ok);font-weight:500}
+details.sec{border:1px solid var(--line);border-radius:8px;margin:10px 0;background:var(--zone2)}
+details.sec>summary{padding:12px 16px;cursor:pointer;font-weight:600;list-style-position:inside}
+details.sec>summary span{font-weight:400;color:var(--mut);font-size:14px;margin-left:8px}
+.fd{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;padding:12px 16px;border-top:1px solid var(--line);background:var(--bg)}
+.fd input[type=checkbox]{width:22px;height:22px;margin:2px 0 0}
+.fd .meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13px;color:var(--mut)}
+.fd .src{font-size:14px;margin:4px 0 8px}
+.fd .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:8px 12px}
+.fd .grid2 label,.fd>div>label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
+.fd.off{opacity:.55}
+.chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--zone);color:var(--ink)}
+.chip.CONFLICT{background:var(--bad);color:#fff}
+.chip.NEW{background:var(--new);color:#fff}
+.chip.VARIANCE{background:color-mix(in srgb,var(--co) 30%,var(--zone))}
+.chip.COMPLEMENTARY{background:color-mix(in srgb,var(--co) 15%,var(--zone))}
+.hist li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+.sticky{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;z-index:2}
+.loading{padding:60px 0;color:var(--mut)}
+@media(max-width:600px){table.cf{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);flex:none;width:7em}.lead{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.bar>i{transition:none}}
+</style>
+</head>
+<body>
+<header class="strip">
+  <div class="top"><h1>PCI OKF Workbench</h1><span class="src" id="src">Loading bundle files</span></div>
+  <nav id="nav">
+    <a href="#matrix">Matrix</a><a href="#read">Read</a><a href="#conflicts">Conflicts</a><a href="#ingest" id="nav-ingest">Ingest PDF</a><a href="#export">Export</a>
+  </nav>
+</header>
+<main>
+  <div id="boot" class="loading">Reading the OKF bundle: <span id="bootp">manifest</span></div>
+  <section class="view" id="v-matrix" hidden></section>
+  <section class="view" id="v-read" hidden></section>
+  <section class="view" id="v-conflicts" hidden></section>
+  <section class="view" id="v-ingest" hidden></section>
+  <section class="view" id="v-export" hidden></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+/*CORE-BEGIN*/
+const SECTION_RE=/^sections\/(\d\d) ([^/]+)\/([^/]+)\.md$/;
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const norm=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+const enc=s=>s.replace(/ /g,'%20');
+function splitFm(t){
+  if(!t.startsWith('---'))return{fm:{},body:t};
+  const e=t.indexOf('\n---',3);if(e<0)return{fm:{},body:t};
+  const raw=t.slice(4,e),nl=t.indexOf('\n',e+1),body=nl<0?'':t.slice(nl+1),fm={};
+  for(const line of raw.split('\n')){const m=line.match(/^([A-Za-z_]+):\s*(.*)$/);if(!m)continue;let v=m[2].trim();
+    if(/^".*"$/.test(v))v=v.slice(1,-1);else if(/^\[.*\]$/.test(v))v=v.slice(1,-1).split(',').map(x=>x.trim()).filter(Boolean);fm[m[1]]=v}
+  return{fm,body};
+}
+function parseLegend(trace){
+  const out=[],re=/^\| `([^`]+)` \| (.+?) \| `pci\/(.+?)` \| \[(.+?)\]\(standards\/(.+?)\) \|$/gm;let m;
+  while((m=re.exec(trace)))out.push({abbr:m[1],title:m[2],pdf:m[3],page:m[5]});
+  return out;
+}
+/* Counting rule (same as okf-work/gen_traceability.py): a citation is a standard abbreviation followed by a
+   locator (version, req, table, annex, appendix, module, glossary, matrix, page, number or requirement id) inside a
+   parenthetical. Every standard in a comma or semicolon list counts. An abbreviation with no locator is a bare
+   mention (attribution, scope label or definition) and is kept apart, never counted. */
+function abbrRe(legend){const a=[...new Set(legend.map(l=>l.abbr))].sort((x,y)=>y.length-x.length).map(reEsc).join('|');
+  return{tok:new RegExp('(?<![A-Za-z0-9-])(?<!PCI )(?<!PTS )('+a+')(?=\\s+(?:v\\d|req\\b|Table\\b|Annex\\b|Appendix\\b|App\\b|Module\\b|glossary\\b|matrix\\b|p\\.\\s?\\d|\\d|[A-Z]{1,3}[\\d.-]))','g'),
+    named:new RegExp('(?<![A-Za-z0-9-])('+a+')(?![A-Za-z0-9])','g'),start:new RegExp('^('+a+')\\b')}}
+function scanCites(text,R){
+  const res=[],re=/\(([^()]*?)\)/g;let m;
+  while((m=re.exec(text))){const inner=m[1];if(inner.includes('/standards/')||inner.includes('/sections/'))continue;
+    const toks=[...inner.matchAll(R.tok)].map(t=>[t.index,t[1]]),docs=new Map();
+    for(const[,a]of toks)if(!docs.has(a))docs.set(a,new Set());
+    for(const pm of inner.matchAll(/p\.\s?(\d+(?:\s?-\s?\d+)?)/g)){let own=null;for(const[pos,a]of toks)if(pos<=pm.index)own=a;if(own)docs.get(own).add('p.'+pm[1].replace(/\s/g,''))}
+    const named=new Set([...inner.matchAll(R.named)].map(x=>x[1]).filter(a=>!docs.has(a)));
+    if(docs.size||named.size)res.push({docs,named})}
+  return res;
+}
+function parseUnits(body){
+  const pre=[],units=[];let cur=null;
+  for(const line of body.split('\n')){const m=line.match(/^## (.+)$/);
+    if(m){cur={heading:m[1].trim(),lines:[]};units.push(cur)}else(cur?cur.lines:pre).push(line)}
+  return{pre:pre.join('\n'),units:units.filter(u=>!/^(contributing standards|reconciliation notes?|source trace)$/.test(norm(u.heading))).map(u=>({heading:u.heading,text:u.lines.join('\n').trim()}))};
+}
+function sectionFiles(files){
+  return Object.keys(files).sort().map(p=>{const m=p.match(SECTION_RE);return m&&m[3]!=='index'?{path:p,nn:m[1],folder:m[1]+' '+m[2],file:m[3]}:null}).filter(Boolean);
+}
+function unitRange(lines,heading){
+  const h=norm(heading);let s=-1;
+  for(let i=0;i<lines.length;i++)if(/^## /.test(lines[i])&&norm(lines[i].slice(3))===h){s=i;break}
+  if(s<0)return null;let e=lines.length;
+  for(let j=s+1;j<lines.length;j++)if(/^## /.test(lines[j])){e=j;break}
+  return[s,e];
+}
+function addUnit(text,heading,md){
+  const lines=text.split('\n');let c=lines.findIndex(l=>/^## contributing standards\s*$/i.test(l));
+  if(c<0){return text.replace(/\s*$/,'')+'\n\n## '+heading+'\n\n'+md+'\n'}
+  lines.splice(c,0,'## '+heading,'',md,'');return lines.join('\n');
+}
+function appendToUnit(text,heading,md){
+  const lines=text.split('\n'),r=unitRange(lines,heading);
+  if(!r)return addUnit(text,heading,md);
+  let e=r[1];if(!/^###/.test(md)){for(let k=r[0]+1;k<r[1];k++)if(/^###/.test(lines[k])){e=k;break}}
+  while(e>r[0]+1&&lines[e-1].trim()==='')e--;
+  lines.splice(e,0,'',md);if(e===lines.length-2)lines.push('');
+  return lines.join('\n');
+}
+function citeInUnit(text,heading,cite,are,title){
+  const lines=text.split('\n'),r=unitRange(lines,heading);
+  if(r){const seg=lines.slice(r[0]+1,r[1]).join('\n'),re=/\(([^()]*?)\)/g;let m;
+    while((m=re.exec(seg))){if(are.start.test(m[1].trim())){const at=m.index+1+m[1].length;
+      const out=seg.slice(0,at)+'; '+cite+seg.slice(at);
+      return[...lines.slice(0,r[0]+1),...out.split('\n'),...lines.slice(r[1])].join('\n')}}}
+  return appendToUnit(text,heading,'Also stated in '+title+' ('+cite+').');
+}
+function addContrib(text,title,link){
+  if(text.includes(']('+link+')'))return text;
+  const lines=text.split('\n'),h=lines.findIndex(l=>/^## contributing standards\s*$/i.test(l)),item='- ['+title+']('+link+')';
+  if(h<0)return text.replace(/\s*$/,'')+'\n\n## Contributing standards\n\n'+item+'\n';
+  let last=h;for(let i=h+1;i<lines.length;i++){if(/^- \[/.test(lines[i]))last=i;else if(/^#/.test(lines[i]))break}
+  if(last===h){lines.splice(h+1,0,'',item)}else lines.splice(last+1,0,item);
+  return lines.join('\n');
+}
+function addFmStandard(text,title){
+  return text.replace(/^standards: \[(.*)\]$/m,(all,inner)=>{const xs=inner.split(',').map(x=>x.trim()).filter(Boolean);
+    return xs.includes(title)?all:'standards: ['+[...xs,title].join(', ')+']'});
+}
+const cell=s=>String(s??'').replace(/\|/g,'/').replace(/\n+/g,' ').trim();
+function addRecRow(text,secId,row){
+  const lines=text.split('\n'),line='| '+row.map(cell).join(' | ')+' |';
+  let h=lines.findIndex(l=>l.trim()==='### '+secId);
+  if(h>=0){let last=-1;for(let i=h+1;i<lines.length;i++){if(/^#/.test(lines[i]))break;if(/^\|/.test(lines[i]))last=i}
+    if(last>=0)lines.splice(last+1,0,line);else lines.splice(h+1,0,'','| # | Conflict | Value A | Value B | Proposed resolution | Rationale |','|---|----------|---------|---------|---------------------|-----------|',line)}
+  else{let n=lines.findIndex(l=>/^## Notable/.test(l));if(n<0)n=lines.findIndex(l=>/^## Decision/.test(l));if(n<0)n=lines.length;
+    lines.splice(n,0,'### '+secId,'','| # | Conflict | Value A | Value B | Proposed resolution | Rationale |','|---|----------|---------|---------|---------------------|-----------|',line,'')}
+  let out=lines.join('\n');const total=(out.match(/^\| C\d+ \|/gm)||[]).length;
+  out=out.replace(/^## CONFLICTS - decisions required \(\d+\)/m,'## CONFLICTS - decisions required ('+total+')').replace(/CONFLICTS flagged for human decision: \d+/,'CONFLICTS flagged for human decision: '+total);
+  return out;
+}
+function maxConflict(files){let mx=0;for(const m of (files['RECONCILIATION.md']||'').matchAll(/^\| C(\d+) \|/gm))mx=Math.max(mx,+m[1]);return mx}
+function stdPage(ing,links){
+  const iso=new Date(ing.acceptedAt||Date.now()).toISOString().replace(/\.\d+Z$/,'Z'),day=iso.slice(0,10);
+  const sup=ing.kind==='update'&&ing.replacesTitle?'\nSupersedes '+ing.replacesTitle+'. Citations in section bodies that name the earlier version stay until those sections are re-reconciled.\n':'';
+  return['---','type: Standard','title: '+ing.title,'description: '+ing.description,'resource: ""','tags: [pci, standard]','timestamp: '+iso,'owner: "Soft Space"','status: review','version: '+ing.version,'branch: standards','section: null','standards: []','source_ref: "'+ing.pdf+'"','---','','# '+ing.title,'',ing.description,'','Source document: `'+ing.pdf+'`.',sup,'Ingested through the OKF workbench on '+day+' from '+ing.pages+' pages.','','## Sections this standard contributes to','',...links,''].join('\n');
+}
+function applyIngest(files,ing,are,legendTitle){
+  const secs=sectionFiles(files),link='../../standards/'+ing.stdFile;
+  for(const nn of Object.keys(ing.ops||{}).sort()){
+    const sf=secs.find(s=>s.nn===nn);if(!sf)continue;let t=files[sf.path];const secId=splitFm(t).fm.section||sf.folder;
+    for(const op of ing.ops[nn]){
+      if(op.t==='cite')t=citeInUnit(t,op.unit,op.cite,are,ing.title);
+      else if(op.t==='para')t=appendToUnit(t,op.unit,op.md);
+      else if(op.t==='unit')t=addUnit(t,op.heading,op.md);
+      else if(op.t==='rec')files['RECONCILIATION.md']=addRecRow(files['RECONCILIATION.md']||'',secId,op.row);
+    }
+    t=addContrib(addFmStandard(t,ing.title),ing.title,link);files[sf.path]=t;
+    const ip='sections/'+sf.folder+'/index.md';if(files[ip])files[ip]=addContrib(files[ip],ing.title,link);
+  }
+  const sp='standards/'+ing.stdFile,old=files[sp]||'',keep=[...old.matchAll(/^- \[.+\]\(\.\.\/sections\/.+\)$/gm)].map(m=>m[0]);
+  for(const nn of Object.keys(ing.ops||{}).sort()){const sf=secs.find(s=>s.nn===nn);if(!sf)continue;
+    const title=splitFm(files[sf.path]).fm.title||sf.file,l='- ['+title+'](../sections/'+enc(sf.folder)+'/'+enc(sf.file)+'.md)';if(!keep.includes(l))keep.push(l)}
+  keep.sort((a,b)=>a.localeCompare(b));
+  files[sp]=stdPage({...ing,replacesTitle:legendTitle},keep);
+  if(files['standards/index.md']&&!files['standards/index.md'].includes(']('+ing.stdFile+')'))files['standards/index.md']=addContrib2(files['standards/index.md'],ing.title,ing.stdFile);
+}
+function addContrib2(text,title,file){
+  const lines=text.split('\n');let last=-1;lines.forEach((l,i)=>{if(/^- \[/.test(l))last=i});
+  const item='- ['+title+']('+file+')';if(last<0)lines.push(item);else lines.splice(last+1,0,item);return lines.join('\n');
+}
+function legendFor(base,ings){
+  let lg=base.map(x=>({...x}));
+  for(const g of ings){const e={abbr:g.abbr,title:g.title,pdf:g.pdf,page:g.stdFile,ing:g.id};
+    const i=lg.findIndex(x=>x.abbr===(g.kind==='update'?g.replaces:g.abbr));if(i>=0){e.prev=lg[i].title;lg[i]=e}else lg.push(e)}
+  return lg;
+}
+function genTrace(files,legend){
+  const are=abbrRe(legend),byName=Object.fromEntries(legend.map(l=>[l.abbr,l.title])),per=[],docPages={},docSecs={};let cites=0,refs=0;
+  legend.forEach(l=>{docPages[l.abbr]=new Set();docSecs[l.abbr]=new Set()});
+  for(const sf of sectionFiles(files)){const found=new Map();
+    const named=new Set();
+    for(const{docs,named:nm}of scanCites(splitFm(files[sf.path]).body,are)){nm.forEach(x=>named.add(x));if(!docs.size)continue;cites++;
+      for(const[a,pg]of docs){if(!found.has(a))found.set(a,new Set());docSecs[a]?.add(sf.folder);for(const p of pg){found.get(a).add(p);docPages[a]?.add(p);refs++}}}
+    per.push([sf,found,[...named].filter(x=>!found.has(x)).sort()])}
+  const L=[];const fm='---\ntype: Index\ntitle: Traceability Reference\ndescription: Per-section map of every source document and page number cited, for full traceability from each canonical section back to the source PDFs.\nresource: ""\ntags: [pci, traceability, index]\ntimestamp: 2026-08-16T00:00:00Z\nowner: "Softspace (nicholas.lim@softspace.com.my)"\nstatus: review\nversion: 1.0.0\nbranch: sections\nsection: null\nstandards: []\nsource_ref: ""\n---\n\n';
+  L.push(fm,'# Traceability Reference\n\n','Full traceability from each canonical section back to the source PDFs. Every row is derived from the inline citations in the section bodies, which are the sole source of truth. Regenerate with `python3 ../okf-work/gen_traceability.py` after editing any section; do not edit this file by hand.\n\n');
+  L.push('Corpus: '+legend.length+' source documents, '+per.length+' canonical sections, '+cites+' citation clauses, '+refs+' page references.\n\n');
+  L.push('Counting rule: a citation is a standard abbreviation followed by a locator (version, requirement, table, annex, page or requirement id) inside a parenthetical; a citation clause is one parenthetical holding at least one. Every standard in a comma- or semicolon-separated list is counted.\n\n');
+  L.push('## Source document legend\n\n','Citation abbreviations used in section bodies, resolved to the full standard name and source PDF filename (all under `pci/`).\n\n','| Abbrev | Source document | Source PDF | Standard page |\n','|--------|-----------------|-----------|---------------|\n');
+  for(const l of legend)L.push('| `'+l.abbr+'` | '+l.title+' | `pci/'+l.pdf+'` | ['+l.page+'](standards/'+l.page+') |\n');
+  L.push('\n','## Per-section traceability\n\n');
+  const pnum=s=>[+(s.match(/\d+/)||[0])[0],s.length];
+  for(const[sf,found,nm]of per){L.push('### '+sf.folder+'\n\n','Section page: ['+sf.file+'](sections/'+enc(sf.folder)+'/'+enc(sf.file)+'.md)\n\n');
+    if(!found.size){L.push('No located citations found.\n\n');continue}
+    L.push('| Source document | Pages cited |\n','|-----------------|-------------|\n');
+    for(const a of [...found.keys()].sort((x,y)=>(byName[x]||x)<(byName[y]||y)?-1:1)){const pg=[...found.get(a)].sort((x,y)=>{const[p,q]=[pnum(x),pnum(y)];return p[0]-q[0]||p[1]-q[1]});
+      L.push('| '+(byName[a]||a)+' | '+(pg.length?pg.join(', '):'(cited, no page)')+' |\n')}
+    L.push('\n');if(nm.length)L.push('Also named without a locator (an attribution, scope label or abbreviation definition; not counted as a citation): '+nm.map(x=>'`'+x+'`').join(', ')+'.\n\n')}
+  L.push('## Reverse index: document to sections\n\n','| Source document | Sections citing it | Distinct pages |\n','|-----------------|--------------------|----------------|\n');
+  for(const l of legend){const s=[...docSecs[l.abbr]].sort();L.push('| '+l.title+' | '+(s.length?s.map(x=>x.split(' ')[0]).join(', '):'-')+' | '+docPages[l.abbr].size+' |\n')}
+  L.push('\n');return L.join('');
+}
+function buildModel(files,legend){
+  const are=abbrRe(legend),sections=[],cells={},tot={};
+  for(const sf of sectionFiles(files)){const{fm,body}=splitFm(files[sf.path]),u=parseUnits(body);
+    const s={...sf,title:fm.title||sf.file,id:fm.section||sf.folder,desc:fm.description||'',units:u.units,cells:{},named:{},clauses:0};
+    for(const{docs,named}of scanCites(body,are)){for(const a of named)s.named[a]=(s.named[a]||0)+1;if(!docs.size)continue;s.clauses++;for(const a of docs.keys())s.cells[a]=(s.cells[a]||0)+1}
+    for(const un of s.units){un.docs=new Set();un.named=new Set();for(const d of scanCites(un.text,are)){for(const a of d.docs.keys())un.docs.add(a);for(const a of d.named)un.named.add(a)}}
+    for(const[a,v]of Object.entries(s.cells)){cells[a+'|'+s.nn]=v;tot[a]=(tot[a]||0)+v}
+    sections.push(s)}
+  const standards=legend.map(l=>{const f=files['standards/'+l.page],fm=f?splitFm(f).fm:{};return{...l,desc:fm.description||'',total:tot[l.abbr]||0,secs:sections.filter(s=>s.cells[l.abbr]).length}});
+  const conflicts=[];let cur='';
+  for(const line of (files['RECONCILIATION.md']||'').split('\n')){const h=line.match(/^### (\d\d .+)$/);if(h){cur=h[1];continue}
+    const r=line.match(/^\| (C\d+) \| (.*) \|$/);if(r){const c=r[2].split(' | ');conflicts.push({id:r[1],section:cur,topic:c[0],a:c[1],b:c[2],res:c[3],why:c[4]})}}
+  return{sections,standards,cells,conflicts,clauses:sections.reduce((n,s)=>n+s.clauses,0)};
+}
+/*CORE-END*/
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=(ms,sig)=>new Promise((res,rej)=>{const t=setTimeout(res,ms);sig?.addEventListener('abort',()=>{clearTimeout(t);rej(new DOMException('Aborted','AbortError'))},{once:true})});
+const ascii=s=>String(s??'').replace(/[—–−]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/…/g,'...').replace(/§/g,'s.').replace(/[→⇒]/g,'to').replace(/[•·]/g,'-').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/×/g,'x').replace(/ /g,' ').trim();
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const SELF0='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const S={base:{},manifest:null,baseLegend:[],ingests:[],preview:null,files:{},legend:[],model:null,baseModel:null,static:true,db:null,user:null,canEdit:false,sample:undefined,downloads:null,sel:{a:null,n:null},readPath:null,cq:'',run:null,names:{},dbState:'off'};
+const TABS=['matrix','read','conflicts','ingest','export'];
+
+/* ---------- loading ---------- */
+async function loadBase(){
+  const r=await fetch('okf-manifest.json',{cache:'no-store'});if(!r.ok)throw new Error('okf-manifest.json not found ('+r.status+')');
+  S.manifest=await r.json();const list=S.manifest.files;let done=0;
+  const one=async f=>{const res=await fetch(f.src||f.path.split('/').map(encodeURIComponent).join('/'),{cache:'no-store'});if(!res.ok)throw new Error(f.path+': '+res.status);S.base[f.path]=await res.text();done++;$('#bootp').textContent=done+' of '+list.length+' markdown files'};
+  const q=[...list];await Promise.all(Array.from({length:8},async()=>{while(q.length)await one(q.shift())}));
+  S.baseLegend=parseLegend(S.base['TRACEABILITY.md']||'');
+  S.baseModel=buildModel(S.base,S.baseLegend);
+}
+function compute(){
+  const list=[...S.ingests];if(S.preview)list.push(S.preview);
+  const files={...S.base};let lg=S.baseLegend;
+  for(const g of list){const prev=lg.find(x=>x.abbr===(g.kind==='update'?g.replaces:g.abbr));lg=legendFor(lg,[g]);applyIngest(files,g,abbrRe(lg),prev?.title)}
+  if(list.length)files['TRACEABILITY.md']=genTrace(files,lg);
+  S.files=files;S.legend=lg;S.model=buildModel(files,lg);
+  const ids=new Set();for(const g of list)for(const ops of Object.values(g.ops||{}))for(const o of ops)if(o.t==='rec')ids.add(o.row[0]);S.newC=ids;
+  S.needles=list.map(g=>g.abbr+' v'+g.version);
+  S.newStd=new Set(list.map(g=>g.abbr));
+}
+
+/* ---------- rendering helpers ---------- */
+function mdHTML(md,path){
+  const html=DOMPurify.sanitize(marked.parse(splitFm(md).body,{gfm:true}));
+  const box=document.createElement('div');box.className='md';box.innerHTML=html;
+  const dir=path.includes('/')?path.slice(0,path.lastIndexOf('/')+1):'';
+  for(const a of box.querySelectorAll('a[href]')){const h=a.getAttribute('href');
+    if(/^https:\/\//.test(h)){a.target='_blank';a.rel='noopener'}
+    else if(/\.md(#.*)?$/.test(h)){const parts=(dir+decodeURIComponent(h.replace(/#.*$/,''))).split('/'),out=[];for(const p of parts){if(p==='..')out.pop();else if(p!=='.')out.push(p)}
+      a.dataset.path=out.join('/');a.href='#read'}
+    else a.removeAttribute('href')}
+  highlight(box);return box;
+}
+function highlight(root){
+  if(!S.needles?.length)return;const src='('+S.needles.map(reEsc).join('|')+')[^;),]*',t1=new RegExp(src),re=new RegExp(src,'g');
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];while(w.nextNode())if(t1.test(w.currentNode.data))nodes.push(w.currentNode);
+  for(const n of nodes){const f=document.createDocumentFragment();let i=0;n.data.replace(re,(m,_g,off)=>{f.append(n.data.slice(i,off));const k=document.createElement('mark');k.textContent=m;f.append(k);i=off+m.length;return m});f.append(n.data.slice(i));n.replaceWith(f)}
+}
+function srcLine(){
+  const n=S.ingests.length,p=S.preview?' + 1 preview':'';
+  $('#src').textContent=(S.static?'Static viewer: ':'')+Object.keys(S.base).length+' markdown files, manifest '+(S.manifest?.generated||'').slice(0,10)+(S.static?'':', '+n+' accepted ingest'+(n===1?'':'s')+p+(S.dbState==='err'?' (shared data unavailable)':''));
+}
+
+/* ---------- matrix ---------- */
+function renderMatrix(){
+  const M=S.model,B=S.baseModel,v=$('#v-matrix');
+  const rows=[...M.standards].sort((a,b)=>b.total-a.total||a.abbr.localeCompare(b.abbr));
+  const max=Math.max(1,...Object.values(M.cells));
+  const tops=rows.filter(r=>r.total===rows[0].total),thins=M.sections.map(s=>({s,n:Object.keys(s.cells).length})).sort((a,b)=>a.n-b.n),thin=thins.filter(x=>x.n===thins[0].n);
+  const list=xs=>xs.length<3?xs.join(' and '):xs.slice(0,-1).join(', ')+' and '+xs[xs.length-1];
+  const dC=M.clauses-B.clauses,dK=M.conflicts.length-B.conflicts.length,dS=M.standards.length-B.standards.length;
+  const d=x=>x>0?'<i>+'+x+'</i>':'';
+  const topTxt=tops.length===1?tops[0].abbr+' has the most located citations: '+tops[0].total+' clauses across '+tops[0].secs+' sections.':list(tops.map(t=>t.abbr))+' share the most located citations, '+tops[0].total+' clauses each.';
+  const thinTxt=list(thin.map(x=>x.s.nn+' '+x.s.title))+(thin.length===1?' cites':' each cite')+' the fewest standards ('+thin[0].n+').';
+  let h='<div class="lead"><div><h2>'+esc(M.standards.length)+' PCI SSC source documents reconciled into '+esc(M.sections.length)+' canonical sections</h2><p>'+esc(topTxt+' '+thinTxt)+' Select any cell to see the requirement units behind it.</p></div></div>';
+  h+='<div class="figs"><div class="fig1"><b>'+M.standards.length+d(dS)+'</b><span>source documents</span></div><div class="fig1"><b>'+M.sections.length+'</b><span>canonical sections</span></div><div class="fig1"><b>'+M.sections.reduce((n,s)=>n+s.units.length,0)+'</b><span>requirement units</span></div><div class="fig1"><b>'+M.clauses+d(dC)+'</b><span>citation clauses</span></div><div class="fig1"><b>'+M.conflicts.length+d(dK)+'</b><span>conflict entries</span></div></div>';
+  h+='<div class="mx-wrap"><div><div class="scroll"><table class="mx"><thead><tr><th scope="col">Standard</th>'+M.sections.map(s=>'<th scope="col"><button data-n="'+s.nn+'" title="'+esc(s.title)+'" class="'+(S.sel.n===s.nn&&!S.sel.a?'sel':'')+'">'+s.nn+'</button></th>').join('')+'<th scope="col" class="tot">Total</th></tr></thead><tbody>';
+  for(const r of rows){h+='<tr class="'+(S.newStd.has(r.abbr)?'newrow':'')+'"><th scope="row"><button data-a="'+esc(r.abbr)+'" title="'+esc(r.title)+'" class="'+(S.sel.a===r.abbr&&!S.sel.n?'sel':'')+'">'+esc(r.abbr)+'</button></th>';
+    for(const s of M.sections){const k=r.abbr+'|'+s.nn,val=M.cells[k]||0,b=B.cells[k]||0,p=Math.round(Math.sqrt(val/max)*100);
+      h+='<td><button class="c'+(p>55?' hi':'')+(val>b?' d':'')+(S.sel.a===r.abbr&&S.sel.n===s.nn?' sel':'')+'" style="--v:'+p+'" data-a="'+esc(r.abbr)+'" data-n="'+s.nn+'" aria-label="'+esc(r.abbr+' in section '+s.nn+': '+val+' clauses')+'">'+(val||'')+'</button></td>'}
+    h+='<td class="tot">'+r.total+'</td></tr>'}
+  h+='</tbody><tfoot><tr><th scope="row" class="note">Standards cited</th>'+M.sections.map(s=>'<td class="tot" style="text-align:center;padding:0">'+Object.keys(s.cells).length+'</td>').join('')+'<td></td></tr></tfoot></table></div>';
+  h+='<div class="legend"><span>Located citation clauses per cell<span class="ramp"></span>0 to '+max+'</span><span><span class="sw"></span>changed by an ingest</span></div><p class="note" style="max-width:78ch">A citation counts when a standard\'s abbreviation is followed by a locator: version, requirement, table, annex, page or requirement id. Every standard in a list counts. A bare mention such as (POI, HSM) is not counted; selecting a cell shows any. Same rule as TRACEABILITY.md.</p>';
+  h+='<div class="key">'+M.sections.map(s=>'<button data-go="'+esc(s.path)+'"><b>'+s.nn+'</b>'+esc(s.title)+'</button>').join('')+'</div></div><aside class="panel" id="insp"></aside></div>';
+  v.innerHTML=h;renderInspector();
+}
+function renderInspector(){
+  const box=$('#insp');if(!box)return;const M=S.model,{a,n}=S.sel;
+  if(!a&&!n){const recent=S.ingests.slice(-3).reverse();
+    box.innerHTML='<h3>How to read the grid</h3><p class="sub">Each cell counts the parentheticals in a section that cite a standard with a locator. Darker means more located citations; it says nothing about how strict or important the rules are.</p><ul class="ulist"><li><h4>Select a cell</h4><p>Lists the requirement units in that section that cite the standard, with the citations marked.</p></li><li><h4>Select a row or column</h4><p>Summarises one standard across sections, or one section across standards.</p></li><li><h4>Recent ingests</h4><p>'+(recent.length?recent.map(g=>esc(g.title)+' ('+esc(new Date(g.acceptedAt).toLocaleDateString())+')').join('<br>'):'None yet. A new PDF can be added from the Ingest PDF tab.')+'</p></li></ul>';return}
+  if(a&&n){const s=M.sections.find(x=>x.nn===n),st=M.standards.find(x=>x.abbr===a),us=s.units.filter(u=>u.docs.has(a));
+    box.innerHTML='<h3>'+esc(a)+' in '+esc(n+' '+s.title)+'</h3><p class="sub">'+esc(st?.title||a)+'. '+(s.cells[a]||0)+' located citation clause'+((s.cells[a]||0)===1?'':'s')+'; '+us.length+' of '+s.units.length+' requirement units cite it.</p><ul class="ulist" id="iu"></ul><p><button class="linkish" data-go="'+esc(s.path)+'">Open the section</button></p>';
+    const ul=$('#iu');for(const u of us){const li=document.createElement('li'),h4=document.createElement('h4');h4.textContent=u.heading;li.append(h4);
+      const md=mdHTML(u.text.split('\n\n').filter(p=>p.includes(a)).slice(0,2).join('\n\n')||u.text.slice(0,500),s.path);md.style.fontSize='14px';li.append(md);ul.append(li)}
+    if(!us.length)ul.innerHTML='<li><p>'+(s.cells[a]?'Cited only outside the requirement units (section introduction or reconciliation notes).':'No located citation in this section.')+'</p></li>';
+    if(s.named[a]){const p=document.createElement('p');p.className='note';p.textContent=a+' is also named without a locator in '+s.named[a]+' parenthetical'+(s.named[a]===1?'':'s')+' here: an attribution, scope label or abbreviation definition. Those are not counted.';box.insertBefore(p,box.lastElementChild)}
+    const re=new RegExp('\\b'+reEsc(a)+'\\b[^;),]*','g');for(const p of ul.querySelectorAll('.md')){const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())if(w.currentNode.data.includes(a)&&w.currentNode.parentNode.nodeName!=='MARK')ns.push(w.currentNode);
+      for(const t of ns){const f=document.createDocumentFragment();let i=0;t.data.replace(re,(m,off)=>{f.append(t.data.slice(i,off));const k=document.createElement('mark');k.textContent=m;f.append(k);i=off+m.length;return m});f.append(t.data.slice(i));t.replaceWith(f)}}
+    return}
+  if(a){const st=M.standards.find(x=>x.abbr===a),list=M.sections.filter(s=>s.cells[a]).sort((x,y)=>y.cells[a]-x.cells[a]);
+    box.innerHTML='<h3>'+esc(st.title)+'</h3><p class="sub">'+esc(st.desc||'')+'</p><p class="note">Source PDF: <code>pci/'+esc(st.pdf)+'</code></p><ul class="ulist">'+list.map(s=>'<li><h4>'+esc(s.nn+' '+s.title)+'</h4><p>'+s.cells[a]+' clauses <button class="linkish" data-a="'+esc(a)+'" data-n="'+s.nn+'">show units</button></p></li>').join('')+'</ul><p><button class="linkish" data-go="standards/'+esc(st.page)+'">Open the standard page</button></p>';return}
+  const s=M.sections.find(x=>x.nn===n),list=Object.entries(s.cells).sort((x,y)=>y[1]-x[1]);
+  box.innerHTML='<h3>'+esc(s.nn+' '+s.title)+'</h3><p class="sub">'+esc(s.desc)+'</p><p class="note">'+s.units.length+' requirement units, '+s.clauses+' citation clauses, '+list.length+' standards.</p><ul class="ulist">'+list.map(([k,v])=>'<li><p><button class="linkish" data-a="'+esc(k)+'" data-n="'+s.nn+'">'+esc(k)+'</button> '+v+' clauses</p></li>').join('')+'</ul><p><button class="linkish" data-go="'+esc(s.path)+'">Open the section</button></p>';
+}
+
+/* ---------- read ---------- */
+function renderRead(){
+  const M=S.model,v=$('#v-read');if(!S.readPath||!S.files[S.readPath])S.readPath=M.sections[0]?.path;
+  const btn=(p,label,nw)=>'<button data-go="'+esc(p)+'" aria-current="'+(p===S.readPath)+'" class="'+(nw?'nw':'')+'">'+esc(label)+'</button>';
+  const changed=p=>S.files[p]!==S.base[p];
+  let nav='<h3>Canonical sections</h3>'+M.sections.map(s=>btn(s.path,s.nn+' '+s.title,changed(s.path))).join('');
+  nav+='<h3>Source standards</h3>'+[...M.standards].sort((a,b)=>a.title.localeCompare(b.title)).map(s=>btn('standards/'+s.page,s.title,changed('standards/'+s.page))).join('');
+  nav+='<h3>Bundle reports</h3>'+[['index.md','Bundle index'],['RECONCILIATION.md','Reconciliation report'],['TRACEABILITY.md','Traceability reference'],['OKF_SCHEMA.md','Frontmatter schema']].filter(([p])=>S.files[p]).map(([p,l])=>btn(p,l,changed(p))).join('');
+  v.innerHTML='<div class="read"><div class="rnav">'+nav+'</div><article id="doc"></article></div>';
+  const p=S.readPath,{fm}=splitFm(S.files[p]),doc=$('#doc');
+  const line=document.createElement('div');line.className='fmline';
+  for(const[k,l]of[['type','Type'],['status','Status'],['version','Version'],['source_ref','Source']])if(fm[k]){const s=document.createElement('span');s.textContent=l+': '+fm[k];line.append(s)}
+  const s2=document.createElement('span');s2.textContent=p;line.append(s2);doc.append(line,mdHTML(S.files[p],p));
+}
+
+/* ---------- conflicts ---------- */
+function renderConflicts(){
+  const v=$('#v-conflicts');
+  if(!v.querySelector('#cq')){v.innerHTML='<div class="lead"><div><h2 id="ch"></h2><p id="csub"></p></div></div><div class="tools"><input type="search" id="cq" placeholder="Filter by topic, value or standard" aria-label="Filter conflicts" style="flex:1;max-width:420px"></div><div id="cl"></div>'}
+  const q=norm(S.cq),list=S.model.conflicts.filter(c=>!q||norm(Object.values(c).join(' ')).includes(q));
+  const all=S.model.conflicts,dup=all.filter(c=>/^same as C\d+/i.test(c.res||'')),pend=all.filter(c=>/^pending/i.test(c.res||''));
+  $('#ch').textContent=all.length+' conflict entries, '+(all.length-dup.length)+' distinct disagreements';
+  $('#csub').textContent='Disagreements between standards flagged during reconciliation, each with both values and its resolution as recorded in RECONCILIATION.md. '+(dup.length?dup.map(c=>c.id+' restates '+c.res.match(/C\d+/i)[0]).join(', ')+'. ':'')+(pend.length?pend.length+' await an owner decision; the rest carry an accepted resolution. ':'Every entry carries an accepted resolution. ')+'Some resolutions keep both values by scope rather than picking one. Rows added by an ingest are marked.';
+  const groups={};for(const c of list)(groups[c.section]=groups[c.section]||[]).push(c);
+  let h='';for(const[g,cs]of Object.entries(groups)){h+='<div class="grp">'+esc(g)+'</div><div class="scroll"><table class="cf stack"><thead><tr><th>#</th><th>Conflict</th><th>Value A</th><th>Value B</th><th>Resolution</th><th>Rationale</th></tr></thead><tbody>'+cs.map(c=>'<tr class="'+(S.newC.has(c.id)?'nw':'')+'"><td data-l="#">'+esc(c.id)+'</td><td data-l="Conflict">'+esc(c.topic)+'</td><td data-l="Value A">'+esc(c.a)+'</td><td data-l="Value B">'+esc(c.b)+'</td><td data-l="Resolution">'+esc(c.res)+'</td><td data-l="Rationale">'+esc(c.why)+'</td></tr>').join('')+'</tbody></table></div>'}
+  $('#cl').innerHTML=h||'<p class="note">No conflict matches that filter.</p>';
+}
+
+/* ---------- ingest: pipeline ---------- */
+const CLASSES=['DUPLICATE','COMPLEMENTARY','VARIANCE','CONFLICT','NEW','OUT_OF_SCOPE'];
+const STAGES=[['extract','Extract text'],['identify','Identify'],['decompose','Decompose'],['compare','Compare'],['review','Review']];
+function saveDraft(){try{const r=S.run;if(!r)return localStorage.removeItem('okfwb-draft');localStorage.setItem('okfwb-draft',JSON.stringify({...r,ctrl:undefined,busy:false}))}catch(e){}}
+function loadDraft(){try{const t=localStorage.getItem('okfwb-draft');return t?JSON.parse(t):null}catch(e){return null}}
+function parseJSON(t){t=String(t||'').replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new SyntaxError('no JSON object in answer');return JSON.parse(t.slice(a,b+1))}
+async function ask(prompt,tier,sig){
+  for(let k=0;k<4;k++){
+    try{const r=await S.sample(prompt,{modelTier:tier,signal:sig,cache:false});if(r.truncated)throw Object.assign(new Error('answer truncated'),{code:'truncated'});return parseJSON(r.text)}
+    catch(e){if(e?.name==='AbortError'||sig?.aborted)throw e;
+      if(e?.code==='rate_limited'&&k<3){log('Rate limited, waiting '+(20*(k+1))+' s');await sleep(20000*(k+1),sig);continue}
+      if((e instanceof SyntaxError)&&k<1)continue;throw e}}
+}
+function log(m){const r=S.run;if(!r)return;r.log=[...(r.log||[]).slice(-6),m];const el=$('#ilog');if(el)el.textContent=r.log.join('\n')}
+async function loadPdfJs(){
+  if(window.pdfjsLib)return;
+  for(const u of['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'])
+    await new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>rej(new Error('could not load '+u));document.head.append(s)});
+}
+async function startFile(file){
+  if(!file||!/\.pdf$/i.test(file.name)){alert2('Choose a PDF file.');return}
+  S.run={stage:'extract',pdf:file.name,size:file.size,pages:[],done:0,log:[]};renderIngest();
+  try{await loadPdfJs();const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;S.run.total=doc.numPages;
+    for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent();let t='';for(const it of tc.items){t+=it.str+(it.hasEOL?'\n':' ')}
+      S.run.pages.push(t.replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n').trim());S.run.done=i;if(i%5===0||i===doc.numPages)progress()}
+    const chars=S.run.pages.reduce((n,p)=>n+p.length,0);if(chars<500)throw new Error('almost no text found; the PDF may be scanned images');
+    await identify();
+  }catch(e){S.run.err=String(e.message||e);renderIngest()}
+}
+async function identify(){
+  const r=S.run;r.stage='identify';r.err=null;renderIngest();
+  const head=r.pages.slice(0,4).map((p,i)=>'[[p.'+(i+1)+']]\n'+p).join('\n').slice(0,9000);
+  const known=S.legend.map(l=>l.abbr+' | '+l.title).join('\n');
+  try{const j=await ask('You identify a PCI SSC standard from the first pages of its extracted text.\n\nStandards already in the bundle (abbreviation | title):\n'+known+'\n\nFirst pages:\n'+head+'\n\nReturn JSON only, no prose:\n{"title":"official title in the form PCI <name> v<version>","version":"version number only, e.g. 4.1","abbr":"citation abbreviation: reuse the known one if this is a new version of a standard above, otherwise propose a short one in the same style","kind":"update if this is a new version of a standard above, otherwise new","replaces":"the known abbreviation it supersedes, or null","description":"one plain ASCII sentence on what the standard covers, in the style of: The umbrella Data Security Standard: twelve principal requirements protecting account data for all entities that store, process, or transmit it."}','quick');
+    r.meta={title:ascii(j.title),version:String(j.version||'').replace(/^v/i,''),abbr:ascii(j.abbr),kind:j.kind==='update'&&j.replaces?'update':'new',replaces:j.replaces||'',description:ascii(j.description),pdf:r.pdf,pages:r.pages.length}}
+  catch(e){r.meta={title:'',version:'',abbr:'',kind:'new',replaces:'',description:'',pdf:r.pdf,pages:r.pages.length};r.note='Claude could not identify it ('+(e.code||e.message)+'); fill the fields in.'}
+  r.stage='identify-form';saveDraft();renderIngest();
+}
+function makeChunks(pages){
+  const out=[];let cur=null;
+  pages.forEach((p,i)=>{const t='[[p.'+(i+1)+']]\n'+p+'\n';if(!cur||cur.len+t.length>16000){cur={from:i+1,to:i+1,len:0,status:'todo',n:0};out.push(cur)}cur.to=i+1;cur.len+=t.length});
+  return out;
+}
+function sectionGuide(){return S.model.sections.map(s=>s.nn+' '+s.title+': '+s.desc).join('\n')}
+async function decompose(){
+  const r=S.run;r.stage='decompose';r.err=null;r.chunks=r.chunks||makeChunks(r.pages);r.statements=r.statements||[];r.ctrl=new AbortController();renderIngest();
+  const sig=r.ctrl.signal,guide=sectionGuide(),q=r.chunks.filter(c=>c.status!=='done');
+  const run1=async c=>{c.status='run';progress();
+    const text=r.pages.slice(c.from-1,c.to).map((p,i)=>'[[p.'+(c.from+i)+']]\n'+p).join('\n');
+    try{const j=await ask('You decompose part of a PCI SSC standard ('+r.meta.title+') into atomic normative statements for a de-duplicated knowledge bundle. The source document is absolute truth: never invent, never generalise, extract only what the text says.\n\nCanonical sections of the bundle:\n'+guide+'\n\nFor each requirement-level statement on these pages (a security requirement, a test requirement that adds a concrete value, or a definition the requirements depend on) return an object:\n{"req":"requirement number exactly as printed, e.g. 3.2.1 or A1-2 or 2.4.6.2a; empty string if none","page":page number from the nearest preceding [[p.N]] marker,"section":"two-digit id of the best-fitting section above, or none","text":"the statement near-verbatim in plain ASCII, at most 400 characters, keeping every number, time limit, key length and scope qualifier"}\nSkip the table of contents, document history, page headers and footers, and testing procedures that only restate their requirement. Merge the sub-bullets of one requirement into one statement. At most 60 statements.\n\nReturn JSON only: {"statements":[...]}\n\nText:\n'+text,'default',sig);
+      const xs=(j.statements||[]).filter(x=>x&&x.text).map(x=>({req:ascii(x.req||''),page:+x.page||c.from,section:/^\d\d$/.test(String(x.section))?String(x.section):'none',text:ascii(x.text).slice(0,600)}));
+      r.statements.push(...xs);c.n=xs.length;c.status='done'}
+    catch(e){if(sig.aborted){c.status='todo';return}c.status='err';c.e=e.code||e.message;log('Pages '+c.from+'-'+c.to+': '+(e.code||e.message))}
+    saveDraft();progress()};
+  try{await Promise.all([0,1].map(async()=>{while(q.length&&!sig.aborted)await run1(q.shift())}))}catch(e){}
+  if(sig.aborted){r.stage='decompose-paused';renderIngest();return}
+  if(r.chunks.some(c=>c.status==='err')){r.stage='decompose-paused';r.err='Some page ranges failed. Retry them, or continue without them.';renderIngest();return}
+  await compare();
+}
+async function compare(){
+  const r=S.run;r.stage='compare';r.err=null;r.findings=r.findings||{};r.cmp=r.cmp||{};r.ctrl=new AbortController();renderIngest();
+  r.statements.sort((a,b)=>a.page-b.page);r.statements.forEach((s,i)=>s.i=i);
+  const sig=r.ctrl.signal,by={};for(const s of r.statements)if(s.section!=='none')(by[s.section]=by[s.section]||[]).push(s);
+  const jobs=[];for(const[nn,list]of Object.entries(by))for(let k=0;k<list.length;k+=40)jobs.push({nn,key:nn+':'+k,list:list.slice(k,k+40)});
+  r.jobs=jobs.length;const q=jobs.filter(j=>r.cmp[j.key]!=='done');
+  const upd=r.meta.kind==='update'?'\nThis PDF is a new version of the standard cited as '+r.meta.replaces+'. Citations to '+r.meta.replaces+' in the units are the previous version. A statement that keeps the earlier rule is DUPLICATE. One that changes a value is CONFLICT, with valueA the earlier version\'s value.\n':'';
+  const run1=async job=>{const s=S.model.sections.find(x=>x.nn===job.nn);r.cmp[job.key]='run';progress();
+    const units=s.units.map(u=>'## '+u.heading+'\n'+u.text).join('\n\n').slice(0,30000);
+    const sts=job.list.map(x=>x.i+' | req '+(x.req||'-')+' | p.'+x.page+' | '+x.text).join('\n');
+    try{const j=await ask('You reconcile new statements from '+r.meta.title+' (cited as '+r.meta.abbr+' v'+r.meta.version+') against one canonical section of a de-duplicated PCI knowledge bundle. Source documents are absolute truth: never invent values.\n\nSection '+s.nn+' '+s.title+'. Its requirement units, each starting with "## heading":\n\n'+units+'\n'+upd+'\nNew statements (index | requirement | page | text):\n'+sts+'\n\nClassify every statement:\n- DUPLICATE: a unit already states the same rule. Give "unit".\n- COMPLEMENTARY: same topic, adds a facet the unit lacks. Give "unit" and "proposed": one sentence to append.\n- VARIANCE: a genuinely scoped difference (device class, entity type, environment). Give "unit", "scope" (short label) and "proposed".\n- CONFLICT: same purpose and same scope, different value. Give "unit" and "conflict": {"topic","valueA":"the existing value with its citation as printed in the unit","valueB":"the new value","resolution":"proposed decision: prefer the stricter value or keep both by scope; never silently drop either","rationale":"one line"}.\n- NEW: no unit covers it. Give "heading" (short requirement-level heading in the style of the units) and "proposed".\n- OUT_OF_SCOPE: not a requirement this section should carry.\n"unit" must be copied exactly from the headings above. "proposed" is plain ASCII (no section sign, em or en dash, arrows, curly quotes or ellipsis glyph), states the rule once, and leaves out the citation, which is added automatically.\n\nReturn JSON only: {"findings":[{"i":index,"class":"...","unit":"...","proposed":"...","scope":"...","heading":"...","conflict":{...}}]}','default',sig);
+      const heads=s.units.map(u=>u.heading);const list=r.findings[job.nn]=(r.findings[job.nn]||[]).filter(f=>!job.list.some(x=>x.i===f.i));
+      for(const f of j.findings||[]){const st=job.list.find(x=>x.i===+f.i);if(!st)continue;let cls=CLASSES.includes(f.class)?f.class:'NEW';
+        let unit=heads.find(h=>norm(h)===norm(f.unit))||'';if(!unit&&cls!=='NEW'&&cls!=='OUT_OF_SCOPE'){cls='NEW'}
+        const c=f.conflict||{};
+        list.push({i:st.i,st,cls,on:cls!=='OUT_OF_SCOPE',unit,proposed:ascii(f.proposed||st.text),scope:ascii(f.scope||''),heading:ascii(f.heading||f.unit||'Requirements from '+r.meta.abbr),topic:ascii(c.topic||''),a:ascii(c.valueA||''),b:ascii(c.valueB||st.text),res:ascii(c.resolution||''),why:ascii(c.rationale||'')})}
+      list.sort((x,y)=>x.i-y.i);r.cmp[job.key]='done'}
+    catch(e){if(sig.aborted){r.cmp[job.key]='todo';return}r.cmp[job.key]='err';log('Section '+job.nn+': '+(e.code||e.message))}
+    saveDraft();progress()};
+  try{await Promise.all([0,1].map(async()=>{while(q.length&&!sig.aborted)await run1(q.shift())}))}catch(e){}
+  if(sig.aborted){r.stage='compare-paused';renderIngest();return}
+  if(Object.values(r.cmp).some(x=>x==='err')){r.stage='compare-paused';r.err='Some sections failed to compare. Retry them, or review what finished.';renderIngest();return}
+  r.stage='review';saveDraft();renderIngest();
+}
+function buildIngest(r,final){
+  const m=r.meta,ver=m.version,lg=S.legend;
+  const cite=xs=>m.abbr+' v'+ver+' '+xs.map(x=>[x.st.req?'req '+x.st.req:'','p.'+x.st.page].filter(Boolean).join(' ')).join(', ');
+  const fileOf=()=>{if(m.kind==='update'){const e=lg.find(x=>x.abbr===m.replaces);if(e)return e.page}
+    let f=m.title.replace(/^PCI\s+/i,'').replace(/\s+v?\d+(\.\d+)*\s*$/i,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.md';
+    if(S.files['standards/'+f])f=f.replace(/\.md$/,'-v'+ver.replace(/[^0-9]+/g,'-')+'.md');return f};
+  let nextC=maxConflict(Object.fromEntries([['RECONCILIATION.md',(S.preview?S.filesNoPreview:S.files)['RECONCILIATION.md']]]))+1;
+  const ops={},counts={DUPLICATE:0,COMPLEMENTARY:0,VARIANCE:0,CONFLICT:0,NEW:0};
+  for(const[nn,list]of Object.entries(r.findings||{})){const on=list.filter(f=>f.on&&f.cls!=='OUT_OF_SCOPE');if(!on.length)continue;const o=ops[nn]=[];
+    const dup={};for(const f of on.filter(f=>f.cls==='DUPLICATE'&&f.unit))(dup[f.unit]=dup[f.unit]||[]).push(f);
+    for(const[u,xs]of Object.entries(dup))o.push({t:'cite',unit:u,cite:cite(xs)});
+    const nw={};
+    for(const f of on){if(f.cls==='DUPLICATE'&&!f.unit)continue;counts[f.cls]++;const tx=f.proposed.replace(/[.\s]+$/,'');
+      if(!f.unit&&f.cls!=='NEW'&&f.cls!=='DUPLICATE'){(nw[f.heading||'Requirements from '+m.abbr]=nw[f.heading||'Requirements from '+m.abbr]||[]).push(tx+' ('+cite([f])+').');continue}
+      if(f.cls==='COMPLEMENTARY')o.push({t:'para',unit:f.unit,md:tx+' ('+cite([f])+').'});
+      else if(f.cls==='VARIANCE')o.push({t:'para',unit:f.unit,md:'### Scope: '+(f.scope||m.abbr)+'\n\n'+tx+' ('+cite([f])+').'});
+      else if(f.cls==='NEW')(nw[f.heading||'Requirements from '+m.abbr]=nw[f.heading||'Requirements from '+m.abbr]||[]).push(tx+' ('+cite([f])+').');
+      else if(f.cls==='CONFLICT'){const id='C'+(nextC++);
+        o.push({t:'para',unit:f.unit,md:'**Reconciliation note ('+id+'):** '+(f.topic?f.topic+'. ':'')+'Existing: '+f.a.replace(/[.\s]+$/,'')+'. '+m.title+': '+f.b.replace(/[.\s]+$/,'')+' ('+cite([f])+'). Decision: '+(f.res||'pending owner decision').replace(/[.\s]+$/,'')+'.'});
+        o.push({t:'rec',row:[id,f.topic||f.unit,f.a,f.b+' ('+cite([f])+')',f.res||'Pending owner decision',f.why]})}}
+    for(const[hd,ps]of Object.entries(nw))o.push({t:'unit',heading:hd,md:ps.join('\n\n')})}
+  return{id:final?(m.abbr+'-'+ver).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+Date.now().toString(36):'preview',abbr:m.abbr,title:m.title,version:ver,kind:m.kind,replaces:m.kind==='update'?m.replaces:'',description:m.description,pdf:m.pdf,pages:m.pages,stdFile:fileOf(),acceptedAt:Date.now(),counts,ops,sections:Object.keys(ops)};
+}
+function setPreview(on){
+  if(on){S.preview=null;compute();S.filesNoPreview=S.files;S.preview=buildIngest(S.run,false)}else S.preview=null;
+  compute();srcLine();renderIngest();
+}
+async function accept(){
+  const r=S.run,btn=$('#acc');if(!S.db||!S.canEdit)return;btn.disabled=true;btn.textContent='Saving';
+  try{S.preview=null;compute();S.filesNoPreview=S.files;const g=buildIngest(r,true);g.by=S.user?.id?await S.user.id():'';
+    for(const nn of Object.keys(g.ops))await S.db.doc('ingests/'+g.id+'/ops/'+nn).set({nn,ops:g.ops[nn]});
+    const meta={...g};delete meta.ops;await S.db.doc('ingests/'+g.id).set(meta);
+    S.opsCache[g.id]=g.ops;S.run=null;saveDraft();location.hash='#matrix';
+  }catch(e){btn.disabled=false;btn.textContent='Accept into shared bundle';alert2('Could not save: '+(e.code||e.message)+(e.code==='permission_denied'?'. Only the owner and Editors can accept.':''))}
+}
+async function revert(id){
+  if(!S.db)return;const g=S.ingests.find(x=>x.id===id);if(!g)return;
+  if(!await confirm2('Remove "'+g.title+'" from the shared bundle? Its additions, citations and conflict rows disappear for everyone. You can ingest the PDF again later.'))return;
+  try{await S.db.doc('ingests/'+id).delete();for(const nn of g.sections||[])await S.db.doc('ingests/'+id+'/ops/'+nn).delete()}catch(e){alert2('Could not remove: '+(e.code||e.message))}
+}
+
+/* ---------- ingest: UI ---------- */
+function progress(){
+  const r=S.run;if(!r)return;const bar=$('#ibar'),txt=$('#ipct');
+  if(r.stage==='extract'){if(bar)bar.style.width=(r.total?r.done/r.total*100:0)+'%';if(txt)txt.textContent='Page '+r.done+' of '+(r.total||'?');return}
+  if(r.stage==='decompose'&&r.chunks){const d=r.chunks.filter(c=>c.status==='done').length;if(bar)bar.style.width=d/r.chunks.length*100+'%';
+    if(txt)txt.textContent=d+' of '+r.chunks.length+' page ranges, '+r.statements.length+' statements so far';
+    const ch=$('#ich');if(ch)ch.innerHTML=r.chunks.map(c=>'<i class="'+c.status+'" title="pages '+c.from+'-'+c.to+(c.n?', '+c.n+' statements':'')+'"></i>').join('')}
+  if(r.stage==='compare'){const v=Object.values(r.cmp||{}),d=v.filter(x=>x==='done').length;if(bar)bar.style.width=(r.jobs?d/r.jobs*100:0)+'%';if(txt)txt.textContent=d+' of '+(r.jobs||'?')+' section batches compared'}
+}
+function renderIngest(){
+  const v=$('#v-ingest'),r=S.run;
+  if(S.static||!S.sample){v.innerHTML='<div class="lead"><div><h2>Ingest runs inside the Claude artifact</h2><p>'+(S.static?'This is the exported static viewer. It renders the markdown files in this repository and changes nothing. Open the workbench artifact on claude.ai to read a new PDF.':S.sample===undefined?'Connecting to Claude.':'Claude is not available in this view, or permission to ask Claude was declined. Reload and allow it to read a PDF.')+'</p></div></div>'+histHTML();return}
+  const at=r?STAGES.findIndex(s=>r.stage.startsWith(s[0])):-1;
+  let h='<div class="lead"><div><h2>Add one PCI SSC standard</h2><p>Claude reads the PDF, splits it into atomic statements with page numbers, sorts them into the 15 sections, then compares each against the canonical text: duplicate, complementary, scoped variance, conflict or new. Nothing reaches the shared bundle until you review it and accept.</p></div></div>';
+  h+='<ol class="steps">'+STAGES.map((s,i)=>'<li class="'+(i===at?'on':i<at?'done':'')+'">'+(i+1)+'. '+s[1]+'</li>').join('')+'</ol>';
+  if(!r){const d=loadDraft();
+    h+='<div class="drop" id="drop"><h3 style="font-size:22px">Drop a PCI SSC PDF here</h3><p class="note">One document at a time. Large standards (300+ pages) take several minutes and many Claude calls.</p><label class="btn" for="pdf">Choose PDF</label><input type="file" id="pdf" accept="application/pdf,.pdf"></div>';
+    if(d)h+='<p class="note" style="margin-top:14px">Unfinished run in this browser: '+esc(d.meta?.title||d.pdf)+' ('+esc(d.stage)+'). <button class="linkish" id="resume">Resume it</button> or <button class="linkish" id="drop-draft">discard it</button>.</p>';
+    v.innerHTML=h+histHTML();bindDrop();return}
+  h+='<p><b>'+esc(r.pdf)+'</b> <span class="note">'+(r.pages?.length?r.pages.length+' pages':'')+'</span></p>';
+  if(r.err)h+='<p class="err">'+esc(r.err)+'</p>';
+  if(r.stage==='extract'||r.stage==='identify')h+='<div class="bar"><i id="ibar"></i></div><p class="note" id="ipct">'+(r.stage==='identify'?'Asking Claude which standard this is':'Reading pages')+'</p>';
+  if(r.stage==='identify-form'){const m=r.meta;
+    h+=(r.note?'<p class="err">'+esc(r.note)+'</p>':'')+'<p class="note">Check what Claude found. The abbreviation and version form every citation it writes, for example <code>'+esc((m.abbr||'DSS')+' v'+(m.version||'4.1')+' req 3.2.1 p.55')+'</code>.</p><div class="form">'+
+    '<label class="wide">Title<input type="text" id="m-title" value="'+esc(m.title)+'"></label>'+
+    '<label>Citation abbreviation<input type="text" id="m-abbr" value="'+esc(m.abbr)+'"></label><label>Version<input type="text" id="m-version" value="'+esc(m.version)+'"></label>'+
+    '<label>Relation to the bundle<select id="m-kind"><option value="new"'+(m.kind==='new'?' selected':'')+'>New standard</option><option value="update"'+(m.kind==='update'?' selected':'')+'>New version of an existing standard</option></select></label>'+
+    '<label>Supersedes<select id="m-replaces"><option value="">None</option>'+S.legend.map(l=>'<option value="'+esc(l.abbr)+'"'+(m.replaces===l.abbr?' selected':'')+'>'+esc(l.abbr+': '+l.title)+'</option>').join('')+'</select></label>'+
+    '<label class="wide">Source PDF filename (as stored under pci/)<input type="text" id="m-pdf" value="'+esc(m.pdf)+'"></label>'+
+    '<label class="wide">Description<textarea id="m-description">'+esc(m.description)+'</textarea></label></div>'+
+    '<div class="sticky"><button class="btn" id="go-dec">Decompose '+r.pages.length+' pages</button><button class="btn ghost" id="cancel">Discard</button></div>'}
+  if(/^decompose/.test(r.stage)){h+='<div class="bar"><i id="ibar"></i></div><p class="note" id="ipct"></p><div class="chunks" id="ich"></div><pre class="note" id="ilog">'+esc((r.log||[]).join('\n'))+'</pre>';
+    h+='<div class="sticky">'+(r.stage==='decompose'?'<button class="btn ghost" id="pause">Pause</button>':'<button class="btn" id="go-dec">Retry remaining</button><button class="btn ghost" id="go-cmp">Continue to compare</button><button class="btn ghost" id="cancel">Discard</button>')+'</div>'}
+  if(/^compare/.test(r.stage)){h+='<div class="bar"><i id="ibar"></i></div><p class="note" id="ipct"></p><p class="note">'+r.statements.length+' statements, '+r.statements.filter(s=>s.section==='none').length+' outside every section.</p><pre class="note" id="ilog">'+esc((r.log||[]).join('\n'))+'</pre>';
+    h+='<div class="sticky">'+(r.stage==='compare'?'<button class="btn ghost" id="pause">Pause</button>':'<button class="btn" id="go-cmp">Retry remaining</button><button class="btn ghost" id="go-rev">Review what finished</button><button class="btn ghost" id="cancel">Discard</button>')+'</div>'}
+  if(r.stage==='review')h+=reviewHTML(r);
+  v.innerHTML=h+histHTML();progress();bindIngest();
+}
+function reviewHTML(r){
+  const all=Object.values(r.findings||{}).flat(),c={};for(const f of all)c[f.cls]=(c[f.cls]||0)+1;
+  let h='<p class="note">'+all.length+' findings: '+CLASSES.filter(k=>c[k]).map(k=>c[k]+' '+k.toLowerCase().replace('_',' ')).join(', ')+'. Untick anything you do not want; edit any proposed text. Duplicates only add a citation to the existing unit.</p>';
+  for(const s of S.model.sections){const list=r.findings?.[s.nn];if(!list?.length)continue;const k={};list.forEach(f=>k[f.cls]=(k[f.cls]||0)+1);
+    h+='<details class="sec"'+(list.some(f=>f.cls==='CONFLICT'||f.cls==='NEW')?' open':'')+'><summary>'+esc(s.nn+' '+s.title)+'<span>'+Object.entries(k).map(([a,b])=>b+' '+a.toLowerCase().replace('_',' ')).join(', ')+'</span></summary>';
+    for(const f of list){const id=s.nn+':'+f.i,opts=s.units.map(u=>'<option'+(u.heading===f.unit?' selected':'')+'>'+esc(u.heading)+'</option>').join('');
+      h+='<div class="fd'+(f.on?'':' off')+'" data-f="'+id+'"><input type="checkbox" data-k="on"'+(f.on?' checked':'')+' aria-label="Include this finding"><div><div class="meta"><select data-k="cls" aria-label="Classification" style="min-height:36px;padding:4px 8px;font-size:14px">'+CLASSES.map(x=>'<option'+(x===f.cls?' selected':'')+'>'+x+'</option>').join('')+'</select><span class="chip '+f.cls+'">'+f.cls.replace('_',' ').toLowerCase()+'</span><span>'+esc((f.st.req?'req '+f.st.req+', ':'')+'p.'+f.st.page)+'</span></div><p class="src">'+esc(f.st.text)+'</p>';
+      if(f.cls!=='NEW'&&f.cls!=='OUT_OF_SCOPE')h+='<label>Unit<select data-k="unit"><option value="">Choose a unit</option>'+opts+'</select></label>';
+      if(f.cls==='NEW')h+='<label>New unit heading<input type="text" data-k="heading" value="'+esc(f.heading)+'"></label>';
+      if(f.cls==='VARIANCE')h+='<label>Scope label<input type="text" data-k="scope" value="'+esc(f.scope)+'"></label>';
+      if(['COMPLEMENTARY','VARIANCE','NEW'].includes(f.cls))h+='<label>Text to add (citation is appended)<textarea data-k="proposed">'+esc(f.proposed)+'</textarea></label>';
+      if(f.cls==='CONFLICT')h+='<div class="grid2"><label>Topic<input type="text" data-k="topic" value="'+esc(f.topic)+'"></label><label>Existing value (A)<textarea data-k="a">'+esc(f.a)+'</textarea></label><label>New value (B)<textarea data-k="b">'+esc(f.b)+'</textarea></label><label>Resolution<textarea data-k="res">'+esc(f.res)+'</textarea></label><label>Rationale<input type="text" data-k="why" value="'+esc(f.why)+'"></label></div>';
+      h+='</div></div>'}
+    h+='</details>'}
+  const none=r.statements.filter(s=>s.section==='none').length;if(none)h+='<p class="note">'+none+' statements fitted no section (front matter, glossary, boilerplate) and are left out.</p>';
+  h+='<div class="sticky"><button class="btn" id="acc"'+(S.canEdit&&S.db?'':' disabled')+'>Accept into shared bundle</button><button class="btn ghost" id="prev">'+(S.preview?'Stop preview':'Preview in matrix')+'</button><button class="btn ghost" id="prop">Download proposal (.zip)</button><button class="btn warn" id="cancel">Discard</button>'+(S.canEdit&&S.db?'':'<span class="note">Only the owner and Editors can accept. Download the proposal and send it to them.</span>')+'</div>';
+  return h;
+}
+function histHTML(){
+  if(S.static)return'';const list=[...S.ingests].reverse();
+  let h='<h3 class="grp" style="margin-top:40px">Accepted ingests</h3>';
+  if(S.dbState==='wait')return h+'<p class="note">Loading shared data.</p>';
+  if(S.dbState==='err')return h+'<p class="err">Shared data could not be loaded. The base bundle is shown without ingests.</p>';
+  if(!list.length)return h+'<p class="note">None yet. The matrix shows the bundle exactly as committed to git.</p>';
+  return h+'<ul class="ulist hist">'+list.map(g=>'<li><div><h4>'+esc(g.title)+'</h4><p>'+esc(g.abbr+' v'+g.version+', '+g.pages+' pages, '+new Date(g.acceptedAt).toLocaleString()+(g.by?', accepted by '+(S.names[g.by]||'a colleague'):''))+'<br>'+esc(Object.entries(g.counts||{}).filter(x=>x[1]).map(([k,v])=>v+' '+k.toLowerCase()).join(', ')||'no changes')+'</p></div>'+(S.canEdit?'<button class="btn warn" data-rev="'+esc(g.id)+'">Revert</button>':'')+'</li>').join('')+'</ul>';
+}
+function bindDrop(){
+  const d=$('#drop'),inp=$('#pdf');
+  inp?.addEventListener('change',()=>startFile(inp.files[0]));
+  d?.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over')});d?.addEventListener('dragleave',()=>d.classList.remove('over'));
+  d?.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');startFile(e.dataTransfer.files[0])});
+  $('#resume')?.addEventListener('click',()=>{const r=loadDraft();if(!r.pages?.length){alert2('That draft has no page text saved. Upload the PDF again.');return}S.run=r;
+    if(r.stage==='identify-form'||r.stage==='review')renderIngest();else if(/^compare/.test(r.stage)){r.stage='compare-paused';renderIngest()}else{r.stage='decompose-paused';renderIngest()}});
+  $('#drop-draft')?.addEventListener('click',()=>{S.run=null;saveDraft();renderIngest()});
+}
+function bindIngest(){
+  bindDrop();
+  $('#go-dec')?.addEventListener('click',()=>{const r=S.run;if(r.stage==='identify-form'){const g=k=>ascii($('#m-'+k).value);
+    r.meta={...r.meta,title:g('title'),abbr:g('abbr'),version:g('version').replace(/^v/i,''),kind:$('#m-kind').value,replaces:$('#m-replaces').value,pdf:g('pdf'),description:g('description')};
+    if(!r.meta.title||!r.meta.abbr||!r.meta.version){alert2('Title, abbreviation and version are needed.');return}
+    if(r.meta.kind==='update'&&!r.meta.replaces){alert2('Choose which standard this version supersedes.');return}
+    if(r.meta.kind==='new'&&S.legend.some(l=>l.abbr===r.meta.abbr)){alert2('The abbreviation '+r.meta.abbr+' is already used. Pick another, or mark this as a new version.');return}}
+    else r.chunks.forEach(c=>{if(c.status==='err')c.status='todo'});decompose()});
+  $('#go-cmp')?.addEventListener('click',()=>{const r=S.run;if(r.cmp)for(const k in r.cmp)if(r.cmp[k]==='err')delete r.cmp[k];compare()});
+  $('#go-rev')?.addEventListener('click',()=>{S.run.stage='review';renderIngest()});
+  $('#pause')?.addEventListener('click',()=>S.run.ctrl?.abort());
+  $('#cancel')?.addEventListener('click',async()=>{if(!await confirm2('Discard this run? Claude\'s work on it is lost.'))return;S.run?.ctrl?.abort();S.run=null;S.preview=null;saveDraft();compute();srcLine();renderIngest()});
+  $('#acc')?.addEventListener('click',accept);
+  $('#prev')?.addEventListener('click',()=>setPreview(!S.preview));
+  $('#prop')?.addEventListener('click',()=>exportZip(true,S.run));
+  for(const b of document.querySelectorAll('[data-rev]'))b.addEventListener('click',()=>revert(b.dataset.rev));
+  $('#m-kind')?.addEventListener('change',e=>{if(e.target.value==='update'&&$('#m-replaces').value)$('#m-abbr').value=$('#m-replaces').value});
+  $('#m-replaces')?.addEventListener('change',e=>{if(e.target.value){$('#m-kind').value='update';$('#m-abbr').value=e.target.value}});
+  const v=$('#v-ingest');
+  v.oninput=v.onchange=e=>{const box=e.target.closest('[data-f]'),k=e.target.dataset.k;if(!box||!k)return;const[nn,i]=box.dataset.f.split(':'),f=S.run.findings[nn].find(x=>x.i===+i);
+    if(k==='on'){f.on=e.target.checked;box.classList.toggle('off',!f.on)}else f[k]=e.target.value;
+    if(k==='cls'&&e.type==='change'){if(f.cls!=='NEW'&&!f.unit)f.unit='';const y=scrollY;renderIngest();scrollTo(0,y)}
+    clearTimeout(S.dt);S.dt=setTimeout(saveDraft,600)};
+}
+
+/* ---------- export ---------- */
+function renderExport(){
+  const changed=Object.keys(S.files).filter(p=>S.files[p]!==S.base[p]);
+  $('#v-export').innerHTML='<div class="lead"><div><h2>Take the bundle to GitHub</h2><p>The zip mirrors the bundle repository: every markdown page at its real path with accepted ingests applied, plus <code>index.html</code> (this viewer), <code>okf-manifest.json</code>, <code>gen_manifest.py</code> and <code>.nojekyll</code>. Unzip it at the root of the bundle repo and commit. Served from GitHub Pages, the viewer reads the markdown files live, so later edits in git show up without re-exporting.</p></div></div>'+
+  '<div class="form" style="max-width:none;grid-template-columns:repeat(auto-fit,minmax(18em,1fr))"><div class="panel"><h3>Full bundle and viewer</h3><p class="sub">'+Object.keys(S.files).length+' markdown files, '+changed.length+' changed by ingests.</p><button class="btn" id="ex-all">Download bundle (.zip)</button></div>'+
+  '<div class="panel"><h3>Changed files only</h3><p class="sub">For a pull request on the bundle repo: only the pages ingests touched, with the regenerated TRACEABILITY.md.</p><button class="btn ghost" id="ex-chg"'+(changed.length?'':' disabled')+'>Download changes (.zip)</button></div></div>'+
+  '<h3 class="grp">Files changed by accepted ingests</h3>'+(changed.length?'<ul class="ulist">'+changed.sort().map(p=>'<li><button class="linkish" data-go="'+esc(p)+'">'+esc(p)+'</button></li>').join('')+'</ul>':'<p class="note">None. The bundle matches git.</p>')+
+  '<h3 class="grp">After you commit</h3><ul class="ulist"><li><p>Adding, renaming or deleting markdown files: run <code>python3 gen_manifest.py</code> at the repo root so the viewer lists them. Editing an existing file needs nothing.</p></li><li><p><code>okf-work/gen_traceability.py</code> lists the 20 original standards by hand. Add any newly ingested standard to its STANDARDS table before running it, or it drops that standard from TRACEABILITY.md.</p></li><li><p>GitHub Pages: Settings, Pages, deploy from the default branch root. The <code>.nojekyll</code> file stops Jekyll turning the markdown into HTML, which the viewer needs as raw text.</p></li><li><p>Opened straight from disk (file://) the browser blocks the reads; serve the folder instead, for example <code>python3 -m http.server</code>.</p></li></ul><p id="exmsg" class="note"></p>';
+  $('#ex-all').addEventListener('click',()=>exportZip(false));$('#ex-chg')?.addEventListener('click',()=>exportZip(true));
+}
+async function exportZip(onlyChanged,run){
+  const msg=t=>{const e=$('#exmsg');if(e)e.textContent=t};
+  try{let files=S.files,ing=null;const had=!!S.preview;
+    if(run){S.preview=null;compute();S.filesNoPreview=S.files;ing=buildIngest(run,false);S.preview=ing;compute();files=S.files}
+    const z=new JSZip(),paths=Object.keys(files).filter(p=>!onlyChanged||files[p]!==S.base[p]);
+    for(const p of paths)z.file(p,files[p]);
+    if(!onlyChanged){
+      let self=SELF0;try{const r=await fetch('index.html',{cache:'no-store'});if(r.ok)self=await r.text()}catch(e){}
+      z.file('index.html',self);z.file('.nojekyll','');
+      z.file('okf-manifest.json',JSON.stringify({generated:new Date().toISOString().replace(/\.\d+Z$/,'Z'),files:Object.keys(files).sort().map(p=>({path:p}))},null,1)+'\n');
+      try{const r=await fetch('gen_manifest.py',{cache:'no-store'});if(r.ok)z.file('gen_manifest.py',await r.text())}catch(e){}}
+    if(run){const all=Object.values(run.findings||{}).flat().filter(f=>f.on);z.file('PROPOSAL.md','# Ingest proposal: '+run.meta.title+'\n\nSource PDF: `'+run.meta.pdf+'` ('+run.meta.pages+' pages). Citation form: `'+run.meta.abbr+' v'+run.meta.version+'`.\n\nPrepared '+today()+' with the PCI OKF Workbench. Not yet accepted into the shared bundle.\n\n| Section | Class | Req | Page | Statement |\n|---|---|---|---|---|\n'+all.map(f=>'| '+[String(f.st.section),f.cls,f.st.req,f.st.page,f.st.text].map(cell).join(' | ')+' |').join('\n')+'\n');
+      if(!had){S.preview=null;compute()}}
+    const blob=await z.generateAsync({type:'blob',compression:'DEFLATE'}),name=(run?'okf-proposal-'+run.meta.abbr.toLowerCase():onlyChanged?'okf-changes':'okf-bundle')+'-'+today()+'.zip';
+    if(S.downloads){await S.downloads.save({filename:name,data:blob});msg('Saved '+name+'.')}
+    else if(S.static){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+    else alert2('Downloads are not available in this view. Open the artifact on claude.ai in a browser to save the zip.');
+  }catch(e){if(e?.code==='declined')msg('Download cancelled.');else alert2('Export failed: '+(e.code||e.message))}
+}
+
+/* ---------- dialogs ---------- */
+function dlg(text,ok){return new Promise(res=>{const d=document.createElement('dialog');d.style.cssText='border:1px solid var(--line);border-radius:10px;padding:20px;max-width:460px;background:var(--bg);color:var(--ink)';
+  d.innerHTML='<p style="margin-top:0"></p><div style="display:flex;gap:10px;justify-content:flex-end">'+(ok?'<button class="btn ghost" value="n">Cancel</button><button class="btn" value="y">Continue</button>':'<button class="btn" value="y">OK</button>')+'</div>';
+  d.querySelector('p').textContent=text;d.addEventListener('click',e=>{if(e.target.value){d.close();d.remove();res(e.target.value==='y')}});document.body.append(d);d.showModal()})}
+const alert2=t=>dlg(t,false),confirm2=t=>dlg(t,true);
+
+/* ---------- routing ---------- */
+function route(){
+  const t=(location.hash||'#matrix').slice(1),tab=TABS.includes(t)?t:'matrix';
+  for(const a of document.querySelectorAll('#nav a'))a.setAttribute('aria-current',a.getAttribute('href')==='#'+tab?'page':'false');
+  for(const x of TABS)$('#v-'+x).hidden=x!==tab;
+  ({matrix:renderMatrix,read:renderRead,conflicts:renderConflicts,ingest:renderIngest,export:renderExport})[tab]();
+}
+function rerender(){if(!S.model)return;srcLine();const t=(location.hash||'#matrix').slice(1);if(t==='ingest'&&S.run&&S.run.stage!=='review')return;route()}
+document.addEventListener('click',e=>{
+  const go=e.target.closest('[data-go],a[data-path]');if(go){e.preventDefault();const p=go.dataset.go||go.dataset.path;if(S.files[p]){S.readPath=p;if(location.hash!=='#read')location.hash='#read';else renderRead();scrollTo(0,0)}return}
+  const b=e.target.closest('#v-matrix [data-a],#v-matrix [data-n]');if(b){const a=b.dataset.a||null,n=b.dataset.n||null;S.sel=(S.sel.a===a&&S.sel.n===n)?{a:null,n:null}:{a,n};renderMatrix();
+    if(innerWidth<1100)$('#insp')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
+});
+document.addEventListener('input',e=>{if(e.target.id==='cq'){S.cq=e.target.value;renderConflicts()}});
+addEventListener('hashchange',route);
+
+/* ---------- capabilities ---------- */
+async function connect(){
+  let c=window.claude;for(let i=0;i<10&&!c;i++){await sleep(300);c=window.claude}
+  if(!c||typeof c.use!=='function'){S.static=true;$('#nav-ingest').hidden=true;rerender();return}
+  S.static=false;$('#nav-ingest').hidden=false;S.dbState='wait';rerender();
+  c.use('sample').then(x=>{S.sample=x;rerender()});
+  c.use('downloads').then(x=>{S.downloads=x});
+  c.use('user').then(async u=>{S.user=u;S.canEdit=!!(u&&await u.canEdit().catch(()=>false));rerender()});
+  const db=await c.use('db');S.db=db;S.opsCache={};
+  if(!db){S.dbState='err';rerender();return}
+  const timer=setTimeout(()=>{if(S.dbState==='wait'){S.dbState='err';rerender()}},10000);
+  db.collection('ingests').onSnapshot(async snap=>{
+    clearTimeout(timer);const metas=snap.docs.map(d=>d.data()).filter(m=>m&&m.id);
+    for(const m of metas)if(!S.opsCache[m.id]){const ops={};try{const os=await db.collection('ingests/'+m.id+'/ops').get();for(const d of os.docs){const x=d.data();if(x?.nn)ops[x.nn]=x.ops||[]}}catch(e){}S.opsCache[m.id]=ops}
+    S.ingests=metas.map(m=>({...m,ops:S.opsCache[m.id]})).sort((a,b)=>a.acceptedAt-b.acceptedAt);S.dbState='ok';
+    const ids=[...new Set(S.ingests.map(g=>g.by).filter(Boolean))];if(ids.length&&S.user?.profiles){try{const ps=await S.user.profiles(ids);for(const id of ids)S.names[id]=ps?.[id]?.name||''}catch(e){}}
+    if(S.preview){S.preview=null;compute();S.filesNoPreview=S.files;S.preview=buildIngest(S.run,false)}
+    compute();rerender();
+  },err=>{clearTimeout(timer);S.dbState='err';rerender()});
+}
+
+/* ---------- boot ---------- */
+(async()=>{
+  try{await loadBase();compute();$('#boot').remove();srcLine();route();connect()}
+  catch(e){$('#boot').innerHTML='';const p=document.createElement('p');p.className='err';p.textContent='The bundle could not be loaded: '+e.message+'. '+(location.protocol==='file:'?'Browsers block file:// reads; serve this folder, for example with python3 -m http.server.':'Check that okf-manifest.json and the markdown files sit beside index.html.');$('#boot').append(p)}
+})();
+}
+</script>
+</body>
+</html>

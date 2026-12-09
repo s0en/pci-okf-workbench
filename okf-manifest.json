@@ -1,0 +1,173 @@
+{
+ "generated": "2026-12-09T18:44:48Z",
+ "files": [
+  {
+   "path": "OKF_SCHEMA.md"
+  },
+  {
+   "path": "RECONCILIATION.md"
+  },
+  {
+   "path": "TRACEABILITY.md"
+  },
+  {
+   "path": "index.md"
+  },
+  {
+   "path": "sections/01 Governance Scope and Roles/Governance Scope and Roles.md"
+  },
+  {
+   "path": "sections/01 Governance Scope and Roles/index.md"
+  },
+  {
+   "path": "sections/02 Cryptographic Key Management/Cryptographic Key Management.md"
+  },
+  {
+   "path": "sections/02 Cryptographic Key Management/index.md"
+  },
+  {
+   "path": "sections/03 Cryptographic Algorithms and Key Strengths/Cryptographic Algorithms and Key Strengths.md"
+  },
+  {
+   "path": "sections/03 Cryptographic Algorithms and Key Strengths/index.md"
+  },
+  {
+   "path": "sections/04 PIN Protection and Processing/PIN Protection and Processing.md"
+  },
+  {
+   "path": "sections/04 PIN Protection and Processing/index.md"
+  },
+  {
+   "path": "sections/05 Account Data Protection Storage and Retention/Account Data Protection Storage and Retention.md"
+  },
+  {
+   "path": "sections/05 Account Data Protection Storage and Retention/index.md"
+  },
+  {
+   "path": "sections/06 Physical Security and Tamper Response/Physical Security and Tamper Response.md"
+  },
+  {
+   "path": "sections/06 Physical Security and Tamper Response/index.md"
+  },
+  {
+   "path": "sections/07 Device and Hardware Security/Device and Hardware Security.md"
+  },
+  {
+   "path": "sections/07 Device and Hardware Security/index.md"
+  },
+  {
+   "path": "sections/08 Secure Software Lifecycle/Secure Software Lifecycle.md"
+  },
+  {
+   "path": "sections/08 Secure Software Lifecycle/index.md"
+  },
+  {
+   "path": "sections/09 Software and Application Security Controls/Software and Application Security Controls.md"
+  },
+  {
+   "path": "sections/09 Software and Application Security Controls/index.md"
+  },
+  {
+   "path": "sections/10 COTS and Mobile Payment Acceptance/COTS and Mobile Payment Acceptance.md"
+  },
+  {
+   "path": "sections/10 COTS and Mobile Payment Acceptance/index.md"
+  },
+  {
+   "path": "sections/11 Attestation Testing Evaluation and Listing/Attestation Testing Evaluation and Listing.md"
+  },
+  {
+   "path": "sections/11 Attestation Testing Evaluation and Listing/index.md"
+  },
+  {
+   "path": "sections/12 Vendor Third-Party and TSP Obligations/Vendor Third-Party and TSP Obligations.md"
+  },
+  {
+   "path": "sections/12 Vendor Third-Party and TSP Obligations/index.md"
+  },
+  {
+   "path": "sections/13 Logging Monitoring and Incident Response/Logging Monitoring and Incident Response.md"
+  },
+  {
+   "path": "sections/13 Logging Monitoring and Incident Response/index.md"
+  },
+  {
+   "path": "sections/14 Network and Communications Security/Network and Communications Security.md"
+  },
+  {
+   "path": "sections/14 Network and Communications Security/index.md"
+  },
+  {
+   "path": "sections/15 Access Control and Authentication/Access Control and Authentication.md"
+  },
+  {
+   "path": "sections/15 Access Control and Authentication/index.md"
+  },
+  {
+   "path": "sections/index.md"
+  },
+  {
+   "path": "standards/3DS-Core-Security-Standard.md"
+  },
+  {
+   "path": "standards/3DS-Data-Matrix.md"
+  },
+  {
+   "path": "standards/3DS-SDK-Security-Standard.md"
+  },
+  {
+   "path": "standards/Card-Production-Logical-Security.md"
+  },
+  {
+   "path": "standards/Card-Production-Physical-Security.md"
+  },
+  {
+   "path": "standards/Contactless-Payments-on-COTS.md"
+  },
+  {
+   "path": "standards/Mobile-Payments-on-COTS.md"
+  },
+  {
+   "path": "standards/P2PE-Standard.md"
+  },
+  {
+   "path": "standards/PCI-DSS.md"
+  },
+  {
+   "path": "standards/PIN-Security-Requirements.md"
+  },
+  {
+   "path": "standards/PTS-HSM-Security-Requirements.md"
+  },
+  {
+   "path": "standards/PTS-POI-Security-Requirements.md"
+  },
+  {
+   "path": "standards/SPoC-MSR-Annex.md"
+  },
+  {
+   "path": "standards/SPoC-Security-Requirements.md"
+  },
+  {
+   "path": "standards/SPoC-Test-Requirements.md"
+  },
+  {
+   "path": "standards/Secure-SLC-Standard.md"
+  },
+  {
+   "path": "standards/Secure-Software-Sensitive-Asset-Identification.md"
+  },
+  {
+   "path": "standards/Secure-Software-Standard.md"
+  },
+  {
+   "path": "standards/Secure-Software-Summary-of-Changes.md"
+  },
+  {
+   "path": "standards/Token-Service-Provider-Requirements.md"
+  },
+  {
+   "path": "standards/index.md"
+  }
+ ]
+}
