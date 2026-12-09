@@ -1,0 +1,40 @@
+MIT License
+
+Copyright (c) 2026 Soft Space
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+
+Third-party material
+
+This license covers the original work in this repository: the workbench
+viewer (index.html), gen_manifest.py, the bundle structure and schema, and the
+reconciliation, summaries and editorial organization written for this bundle.
+
+It does not grant any rights in the PCI Security Standards Council (PCI SSC)
+standards that the bundle cites and summarizes. Those standards, their text,
+requirement numbering and names are the property of PCI Security Standards
+Council, LLC and are subject to its own license terms. Obtain the original
+documents from https://www.pcisecuritystandards.org/. Nothing in this
+repository is endorsed by, affiliated with, or a substitute for the official
+PCI SSC documents.
+
+Libraries loaded by index.html at runtime from cdnjs (marked, DOMPurify,
+pdf.js, JSZip) and fonts from Google Fonts remain under their own licenses.
